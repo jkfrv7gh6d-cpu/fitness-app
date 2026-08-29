@@ -668,6 +668,7 @@ const TPL_OFF=[
 
 const DS={
   weight:93,objective:'Prise de masse',lastUpdate:'',
+  totalKcalOn:3608,totalKcalOff:3311,
   targetsOn:[
     {name:'Petit-déjeuner',kcal:980},{name:'Déjeuner',kcal:1039},
     {name:'Collation pré-workout',kcal:374},{name:'Post-Workout',kcal:137},{name:'Dîner',kcal:1078}],
@@ -762,8 +763,8 @@ function calcDailyMacros(){
   const obj=S.settings.objective||'Prise de masse';
   const coef=getCoefs()[obj]||DEFAULT_COEFS['Maintien'];
   const P=w*coef,L=w*getLipCoef();
-  const kcalON=S.settings.targetsOn.reduce((s,t)=>s+(t.kcal||0),0);
-  const kcalOFF=S.settings.targetsOff.reduce((s,t)=>s+(t.kcal||0),0);
+  const kcalON=S.settings.totalKcalOn||0;
+  const kcalOFF=S.settings.totalKcalOff||0;
   const G_ON=Math.max(0,(kcalON-P*4-L*9)/4);
   const G_OFF=Math.max(0,(kcalOFF-P*4-L*9)/4);
   return{P,L,G_ON,G_OFF,kcalON,kcalOFF};
@@ -801,6 +802,9 @@ function loadLocal(){
   // Migration : supprimer Glace du soir des targets (données existantes)
   S.settings.targetsOn=S.settings.targetsOn.filter(t=>t.name!=='Glace du soir');
   S.settings.targetsOff=S.settings.targetsOff.filter(t=>t.name!=='Glace du soir');
+  // Migration : totalKcalOn/Off absents dans les anciennes sauvegardes
+  if(!S.settings.totalKcalOn)S.settings.totalKcalOn=S.settings.targetsOn.reduce((a,t)=>a+(t.kcal||0),0);
+  if(!S.settings.totalKcalOff)S.settings.totalKcalOff=S.settings.targetsOff.reduce((a,t)=>a+(t.kcal||0),0);
   S.photoMonths=JSON.parse(localStorage.getItem('fv_photoMonths')||'[]');
   S.recettes=JSON.parse(localStorage.getItem('fv_recettes')||'[]');
   S.brouillon=JSON.parse(localStorage.getItem('fv_brouillon')||'null');
@@ -855,9 +859,21 @@ function enregistrerPlan(){
   if(!currentData||!currentData.length){alert('Aucune donnée à enregistrer.');return;}
   const confirmed=confirm('Enregistrer le plan actuel comme plan Jour '+toggle+' de référence ?\nIl remplacera votre ancien plan habituel.');
   if(!confirmed)return;
-  // Exclure les lignes recette (isTemp) du plan de référence
+  // Exclure les lignes recette du plan de référence
   const cleanData=currentData.map(m=>({...m,lines:m.lines.filter(l=>l.type!=='recipe')}));
   localStorage.setItem(`fv_plan_reference_${toggle}`,JSON.stringify(cleanData));
+  // Auto-sync des cibles kcal par repas depuis les repas actuels (jauges individuelles)
+  const arr=toggle==='ON'?S.settings.targetsOn:S.settings.targetsOff;
+  const mealNames=currentData.map(m=>m.name);
+  currentData.forEach(meal=>{
+    const mKcal=Math.round(meal.lines.reduce((s,l)=>s+(l.type==='recipe'?recipeLineKcal(l):(l.kcal||0)),0));
+    const existing=arr.find(t=>t.name===meal.name);
+    if(existing)existing.kcal=mKcal;
+    else arr.push({name:meal.name,kcal:mKcal});
+  });
+  if(toggle==='ON')S.settings.targetsOn=arr.filter(t=>mealNames.includes(t.name));
+  else S.settings.targetsOff=arr.filter(t=>mealNames.includes(t.name));
+  saveLocal();
   const btn=document.getElementById('btn-enregistrer-plan');
   if(btn){
     const originalText=btn.textContent;
@@ -2747,18 +2763,22 @@ function renderSettings(){
     <div style="padding:0 14px 12px;font-size:12px;color:var(--t3);line-height:1.6" id="coef-txt-off">${coefTxt(s.objective)}<br>Total OFF : ${Math.round(dm.kcalOFF)} kcal</div></div>
   </div>
 
-  <div class="set-sec"><div class="set-title">Kcal cibles Jour ON</div><div class="card"><div class="targets-wrap">
-    <table class="tgt"><tr><th>Repas</th><th>Kcal</th></tr>
-    ${s.targetsOn.map((t,i)=>`<tr><td>${t.name}</td><td><input class="tgt-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${t.kcal}" oninput="updTgt('on',${i},'kcal',this.value)"></td></tr>`).join('')}
-    </table></div>
-    <div class="tgt-total" id="tgt-total-on">Total Jour ON&nbsp;: <span>${n0(s.targetsOn.reduce((a,t)=>a+(t.kcal||0),0))}</span> kcal</div>
-  </div></div>
-
-  <div class="set-sec"><div class="set-title">Kcal cibles Jour OFF</div><div class="card"><div class="targets-wrap">
-    <table class="tgt"><tr><th>Repas</th><th>Kcal</th></tr>
-    ${s.targetsOff.map((t,i)=>`<tr><td>${t.name}</td><td><input class="tgt-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${t.kcal}" oninput="updTgt('off',${i},'kcal',this.value)"></td></tr>`).join('')}
-    </table></div>
-    <div class="tgt-total" id="tgt-total-off">Total Jour OFF&nbsp;: <span>${n0(s.targetsOff.reduce((a,t)=>a+(t.kcal||0),0))}</span> kcal</div>
+  <div class="set-sec"><div class="set-title">Kcal journalières cibles</div><div class="card" style="padding:14px 16px;display:flex;gap:20px;flex-wrap:wrap">
+    <div style="flex:1;min-width:120px">
+      <div style="font-size:12px;color:var(--t2);margin-bottom:6px">🟢 Jour ON</div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <input class="tgt-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${n0(s.totalKcalOn)}" oninput="updTotalKcal('on',this.value)" style="width:80px">
+        <span style="font-size:13px;color:var(--t2)">kcal</span>
+      </div>
+    </div>
+    <div style="flex:1;min-width:120px">
+      <div style="font-size:12px;color:var(--t2);margin-bottom:6px">🟠 Jour OFF</div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <input class="tgt-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${n0(s.totalKcalOff)}" oninput="updTotalKcal('off',this.value)" style="width:80px">
+        <span style="font-size:13px;color:var(--t2)">kcal</span>
+      </div>
+    </div>
+    <div style="width:100%;font-size:11px;color:var(--t3);line-height:1.5;margin-top:2px">Les cibles kcal par repas se synchronisent automatiquement à l'enregistrement du plan habituel.</div>
   </div></div>
 
   <div class="set-sec"><div class="set-title">Google Drive</div><div class="card"><div class="drive-box">
@@ -2791,6 +2811,13 @@ function updSet(k,v){
   saveLocal();
   refreshMacroBlocks();
   if(S.activeTab==='today'){const o=getOpenMeals();renderToday();restoreOpenMeals(o);}
+}
+function updTotalKcal(day,v){
+  const val=parseDecimal(v)||0;
+  if(day==='on')S.settings.totalKcalOn=val;
+  else S.settings.totalKcalOff=val;
+  saveLocal();
+  refreshMacroBlocks();
 }
 function updTgt(day,i,f,v){
   const arr=day==='on'?S.settings.targetsOn:S.settings.targetsOff;
