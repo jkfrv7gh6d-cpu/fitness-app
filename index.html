@@ -318,7 +318,7 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .set-inp{background:transparent;border:none;color:var(--text);font-size:16px;text-align:right;width:110px;min-height:40px}
 .set-inp:focus{outline:none;color:var(--blue)}
 .set-sel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);border-radius:9px;color:var(--text);font-size:15px;padding:7px 9px;min-height:40px;appearance:none;-webkit-appearance:none}
-.set-date{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);border-radius:9px;color:var(--text);font-size:15px;padding:7px 9px;min-height:40px;width:130px}
+.set-date{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);border-radius:9px;color:var(--text);font-size:15px;padding:7px 9px;min-height:40px;width:100%;max-width:100%;box-sizing:border-box}
 .set-date:focus{outline:none;border-color:var(--blue)}
 
 .targets-wrap{padding:8px 14px 12px;overflow-x:auto}
@@ -459,6 +459,19 @@ table.tgt td:first-child{text-align:left;font-size:12px;color:var(--t2);padding-
     <div class="m-actions">
       <button class="btn" onclick="closeModal('modal-month')">Annuler</button>
       <button class="btn btn-blue" onclick="confirmAddMonth()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Ajouter une semaine -->
+<div class="overlay" id="modal-week">
+  <div class="sheet">
+    <div class="sh-handle"></div>
+    <div class="sh-title">Ajouter une semaine</div>
+    <div class="mf"><div class="ml">Date</div><input class="mi" id="w-date" type="date"></div>
+    <div class="m-actions">
+      <button class="btn" onclick="closeModal('modal-week')">Annuler</button>
+      <button class="btn btn-blue" onclick="confirmAddWeek()">Ajouter</button>
     </div>
   </div>
 </div>
@@ -2458,9 +2471,9 @@ function wkFields(i,w){
       <select class="hist-sel" onchange="updWk(${i},'objective',this.value)">
         ${['Prise de masse','Maintien','Sèche'].map(o=>`<option${w.objective===o?' selected':''}>${o}</option>`).join('')}
       </select></div>
-    <div class="wk-cell"><span class="wk-lbl">Kcal ON réelles</span>
+    <div class="wk-cell"><span class="wk-lbl">Kcal ON</span>
       <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.kcalOn||''}" placeholder="0" onchange="updWk(${i},'kcalOn',this.value)"></div>
-    <div class="wk-cell"><span class="wk-lbl">Kcal OFF réelles</span>
+    <div class="wk-cell"><span class="wk-lbl">Kcal OFF</span>
       <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.kcalOff||''}" placeholder="0" onchange="updWk(${i},'kcalOff',this.value)"></div>
   </div>`;
 }
@@ -2476,7 +2489,24 @@ function togMonth(k){
   const chev=card.querySelector('.month-chev');
   if(chev)chev.textContent=card.classList.contains('open')?'▼':'▶';
 }
-function addWeek(){S.history.push({date:'',dateRaw:'',weight:'',waist:'',objective:S.settings.objective||'Prise de masse'});saveLocal();renderHistory()}
+function addWeek(){
+  const inp=document.getElementById('w-date');
+  if(inp)inp.value=S.todayDate||'';
+  document.getElementById('modal-week').classList.add('open');
+}
+function confirmAddWeek(){
+  const v=document.getElementById('w-date').value;
+  if(!v){alert('Choisissez une date');return;}
+  S.history.unshift({
+    date:v,dateRaw:v,weight:'',waist:'',
+    objective:S.settings.objective||'Prise de masse',
+    kcalOn:S.settings.totalKcalOn||'',
+    kcalOff:S.settings.totalKcalOff||''
+  });
+  saveLocal();
+  closeModal('modal-week');
+  renderHistory();
+}
 // Gluc = (kcal réelles de la carte - Prot×4 - Lip×9) / 4. Jamais 0/vide → 0. Jamais négatif → 0.
 function calculateGlucides(kcalReelles,protG,lipG){
   if(!kcalReelles||kcalReelles<=0)return 0;
@@ -2686,7 +2716,7 @@ function drawChart(){
   ctx.lineTo(xf(entries.length-1),H-p.b);ctx.lineTo(xf(0),H-p.b);ctx.closePath();ctx.fillStyle=gr;ctx.fill();
   ctx.beginPath();ctx.moveTo(xf(0),yf(ws[0]));entries.forEach((_,i)=>{if(i>0)ctx.lineTo(xf(i),yf(ws[i]))});
   ctx.strokeStyle='#30D158';ctx.lineWidth=2.5;ctx.stroke();
-  entries.forEach((e,i)=>{const x=xf(i),y=yf(ws[i]);ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fillStyle='#30D158';ctx.fill();ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='bold 9px -apple-system';ctx.textAlign='center';ctx.fillText(nf(ws[i],1),x,y-8);const d=e.dateRaw||e.date||'';const lbl=d.length===10?d.slice(5).replace('-','/'):d.slice(0,5);ctx.fillStyle='rgba(255,255,255,.38)';ctx.font='8px -apple-system';ctx.fillText(lbl,x,H-p.b+10);});
+  entries.forEach((e,i)=>{const x=xf(i),y=yf(ws[i]);ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fillStyle='#30D158';ctx.fill();ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='bold 9px -apple-system';ctx.textAlign='center';ctx.fillText(nf(ws[i],1),x,y-8);const d=e.dateRaw||e.date||'';const lbl=d.length===10?(d.slice(8,10)+'/'+d.slice(5,7)):d.slice(0,5);ctx.fillStyle='rgba(255,255,255,.38)';ctx.font='8px -apple-system';ctx.fillText(lbl,x,H-p.b+10);});
 }
 
 // ─── SETTINGS ────────────────────────────────────────────────────────────────
@@ -2763,22 +2793,28 @@ function renderSettings(){
     <div style="padding:0 14px 12px;font-size:12px;color:var(--t3);line-height:1.6" id="coef-txt-off">${coefTxt(s.objective)}<br>Total OFF : ${Math.round(dm.kcalOFF)} kcal</div></div>
   </div>
 
-  <div class="set-sec"><div class="set-title">Kcal journalières cibles</div><div class="card" style="padding:14px 16px;display:flex;gap:20px;flex-wrap:wrap">
-    <div style="flex:1;min-width:120px">
-      <div style="font-size:12px;color:var(--t2);margin-bottom:6px">🟢 Jour ON</div>
-      <div style="display:flex;align-items:center;gap:6px">
-        <input class="tgt-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${n0(s.totalKcalOn)}" oninput="updTotalKcal('on',this.value)" style="width:80px">
-        <span style="font-size:13px;color:var(--t2)">kcal</span>
+  <div class="set-sec"><div class="set-title">Kcal journalières cibles</div><div class="card" style="padding:14px 16px">
+    <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:14px">
+      <div style="flex:1;min-width:120px">
+        <div style="font-size:12px;color:var(--t2);margin-bottom:6px">🟢 Jour ON</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <input id="inp-kcal-on" class="tgt-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${n0(s.totalKcalOn)}" style="width:80px">
+          <span style="font-size:13px;color:var(--t2)">kcal</span>
+        </div>
+      </div>
+      <div style="flex:1;min-width:120px">
+        <div style="font-size:12px;color:var(--t2);margin-bottom:6px">🟠 Jour OFF</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <input id="inp-kcal-off" class="tgt-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${n0(s.totalKcalOff)}" style="width:80px">
+          <span style="font-size:13px;color:var(--t2)">kcal</span>
+        </div>
       </div>
     </div>
-    <div style="flex:1;min-width:120px">
-      <div style="font-size:12px;color:var(--t2);margin-bottom:6px">🟠 Jour OFF</div>
-      <div style="display:flex;align-items:center;gap:6px">
-        <input class="tgt-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${n0(s.totalKcalOff)}" oninput="updTotalKcal('off',this.value)" style="width:80px">
-        <span style="font-size:13px;color:var(--t2)">kcal</span>
-      </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-blue" style="flex:1;min-height:40px" onclick="saveTotalKcal()">Enregistrer</button>
+      <button class="btn" style="flex:1;min-height:40px" onclick="cancelTotalKcal()">Annuler</button>
     </div>
-    <div style="width:100%;font-size:11px;color:var(--t3);line-height:1.5;margin-top:2px">Les cibles kcal par repas se synchronisent automatiquement à l'enregistrement du plan habituel.</div>
+    <div style="font-size:11px;color:var(--t3);line-height:1.5;margin-top:8px">Les cibles kcal par repas se synchronisent automatiquement à l'enregistrement du plan habituel.</div>
   </div></div>
 
   <div class="set-sec"><div class="set-title">Google Drive</div><div class="card"><div class="drive-box">
@@ -2812,12 +2848,19 @@ function updSet(k,v){
   refreshMacroBlocks();
   if(S.activeTab==='today'){const o=getOpenMeals();renderToday();restoreOpenMeals(o);}
 }
-function updTotalKcal(day,v){
-  const val=parseDecimal(v)||0;
-  if(day==='on')S.settings.totalKcalOn=val;
-  else S.settings.totalKcalOff=val;
+function saveTotalKcal(){
+  const valOn=parseDecimal(document.getElementById('inp-kcal-on')?.value)||0;
+  const valOff=parseDecimal(document.getElementById('inp-kcal-off')?.value)||0;
+  S.settings.totalKcalOn=valOn;
+  S.settings.totalKcalOff=valOff;
   saveLocal();
   refreshMacroBlocks();
+}
+function cancelTotalKcal(){
+  const on=document.getElementById('inp-kcal-on');
+  const off=document.getElementById('inp-kcal-off');
+  if(on)on.value=n0(S.settings.totalKcalOn);
+  if(off)off.value=n0(S.settings.totalKcalOff);
 }
 function updTgt(day,i,f,v){
   const arr=day==='on'?S.settings.targetsOn:S.settings.targetsOff;
