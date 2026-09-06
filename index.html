@@ -33,7 +33,6 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 /* ─── TAB CONTENT (plein écran, padding-top géré en JS depuis le chip, padding-bottom fixe = hauteur du pill) ─── */
 .tab-content{display:none;position:absolute;top:0;right:0;bottom:0;left:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 14px calc(80px + 16px)}
 .tab-content.active{display:block}
-#tab-today{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
 
 /* ─── CHIP TITRE FLOTTANT ─── */
 .page-title-chip{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:20px;right:20px;z-index:999;background:rgba(18,18,30,.65);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1);border-radius:16px;padding:10px 18px;display:flex;align-items:baseline;gap:10px;width:fit-content;max-width:calc(100% - 40px)}
@@ -67,7 +66,7 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 
 /* ─── GAUGES ─── */
 .gauges-row{display:flex;justify-content:space-around;padding:14px 6px;margin-bottom:10px}
-.gauges-sticky-wrap{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:50;background:transparent;padding-bottom:0;margin-bottom:0}
+.gauges-sticky-wrap{position:sticky;top:var(--gauges-sticky-top,60px);z-index:50;background:transparent;padding-bottom:0;margin-bottom:0}
 .gauges-sticky-wrap .gauges-row{margin-bottom:0}
 .gauges-chip-card{background:rgba(18,18,30,.65);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1);border-radius:16px;margin-bottom:10px}
 .page-title-chip-inline{background:rgba(18,18,30,.65);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1);border-radius:16px;padding:10px 18px;display:flex;align-items:baseline;gap:10px;margin-bottom:12px;width:fit-content;max-width:100%}
@@ -1002,12 +1001,17 @@ document.documentElement.classList.toggle('is-pwa',isPWA);
 function adjustScrollPadding(){
   const titleChip=document.querySelector('.page-title-chip');
   const contents=document.querySelectorAll('.tab-content');
-  const chipVisible=titleChip&&titleChip.style.display!=='none';
-  const chipBottom=chipVisible?titleChip.getBoundingClientRect().bottom:0;
+  const chipRect=titleChip?titleChip.getBoundingClientRect():{top:12,bottom:60};
+  const chipTop=Math.max(0,chipRect.top);
+  const chipBottom=chipRect.bottom;
   contents.forEach(content=>{
-    if(content.id==='tab-today')return;
-    content.style.paddingTop=(chipBottom+12)+'px';
+    if(content.id==='tab-today'){
+      content.style.paddingTop=chipTop+'px';
+    } else {
+      content.style.paddingTop=(chipBottom+12)+'px';
+    }
   });
+  document.documentElement.style.setProperty('--gauges-sticky-top',chipTop+'px');
 }
 document.addEventListener('DOMContentLoaded',adjustScrollPadding);
 document.addEventListener('DOMContentLoaded',initSwipeDay);
@@ -1026,7 +1030,9 @@ function switchTab(name){
   document.getElementById('chip-title').textContent=TAB_TITLES[name];
   document.getElementById('chip-date').textContent=name==='today'?fmtDate(S.todayDate):'';
   document.getElementById('tab-'+name).scrollTop=0;
-  document.querySelector('.page-title-chip').style.display=name==='today'?'none':'';
+  const _chip=document.querySelector('.page-title-chip');
+  _chip.style.visibility=name==='today'?'hidden':'visible';
+  _chip.style.pointerEvents=name==='today'?'none':'';
   S.activeTab=name;renderTab(name);
   requestAnimationFrame(adjustScrollPadding);
 }
