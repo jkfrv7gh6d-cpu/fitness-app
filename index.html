@@ -1003,12 +1003,10 @@ function adjustScrollPadding(){
   const contents=document.querySelectorAll('.tab-content');
   const chipVisible=titleChip&&titleChip.style.display!=='none';
   const chipBottom=chipVisible?titleChip.getBoundingClientRect().bottom:0;
-  const safeTop=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--st'))||0;
-  const todayPad=safeTop+12;
   contents.forEach(content=>{
-    content.style.paddingTop=content.id==='tab-today'?todayPad+'px':(chipBottom+12)+'px';
+    content.style.paddingTop=content.id==='tab-today'?'12px':(chipBottom+12)+'px';
   });
-  document.documentElement.style.setProperty('--gauges-sticky-top',todayPad+'px');
+  document.documentElement.style.setProperty('--gauges-sticky-top','8px');
 }
 document.addEventListener('DOMContentLoaded',adjustScrollPadding);
 document.addEventListener('DOMContentLoaded',initSwipeDay);
