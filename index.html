@@ -1001,24 +1001,39 @@ document.documentElement.classList.toggle('is-pwa',isPWA);
 function _setupTodaySticky(){
   const tabEl=document.getElementById('tab-today');
   if(!tabEl)return;
-  let _off=null,_tgt=60;
-  // Appelé après chaque render : mesure offsetTop une seule fois
-  window._remeasureTodaySticky=()=>{
-    const w=tabEl.querySelector('.gauges-sticky-wrap');
-    if(!w){_off=null;return;}
-    w.style.transform='';
-    _off=w.offsetTop;
-    _tgt=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gauges-sticky-top'))||60;
-    const nat=_off-tabEl.scrollTop;
-    w.style.transform=nat<_tgt?'translateY('+Math.round(_tgt-nat)+'px)':'';
+  let _w=null,_thresh=null,_tgt=60,_h=0,_fixed=false,_sp=null;
+
+  const _stick=()=>{
+    if(_fixed||!_w)return;
+    _sp=document.createElement('div');
+    _sp.style.height=(_h+10)+'px';
+    _w.parentNode.insertBefore(_sp,_w);
+    _w.style.cssText='position:fixed;top:'+_tgt+'px;left:14px;right:14px;z-index:50;background:transparent';
+    _fixed=true;
   };
-  // Scroll handler : arithmétique pure, zéro reflow
+
+  const _unstick=()=>{
+    if(!_fixed||!_w)return;
+    if(_sp&&_sp.parentNode)_sp.parentNode.removeChild(_sp);
+    _sp=null;
+    _w.style.cssText='position:relative;z-index:50;background:transparent;padding-bottom:0;margin-bottom:0';
+    _fixed=false;
+  };
+
+  window._remeasureTodaySticky=()=>{
+    if(_fixed)_unstick();
+    _w=tabEl.querySelector('.gauges-sticky-wrap');
+    if(!_w){_thresh=null;return;}
+    _tgt=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gauges-sticky-top'))||60;
+    _h=_w.offsetHeight;
+    _thresh=_w.offsetTop-_tgt;
+    if(tabEl.scrollTop>=_thresh)_stick();
+  };
+
   tabEl.addEventListener('scroll',()=>{
-    if(_off===null)return;
-    const w=tabEl.querySelector('.gauges-sticky-wrap');
-    if(!w)return;
-    const nat=_off-tabEl.scrollTop;
-    w.style.transform=nat<_tgt?'translateY('+Math.round(_tgt-nat)+'px)':'';
+    if(_thresh===null||!_w)return;
+    if(tabEl.scrollTop>=_thresh){if(!_fixed)_stick();}
+    else{if(_fixed)_unstick();}
   },{passive:true});
 }
 function adjustScrollPadding(){
