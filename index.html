@@ -2618,9 +2618,21 @@ function photoSlotClick(k,pi){
 function openPhotoPreview(src){
   const ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;';
-  ov.onclick=()=>ov.remove();
   const img=document.createElement('img');
-  img.src=src;img.style.cssText='max-width:95vw;max-height:90vh;border-radius:12px;object-fit:contain;';
+  img.src=src;
+  img.style.cssText='max-width:95vw;max-height:90vh;border-radius:12px;object-fit:contain;touch-action:none;';
+  let startDist=0,zoomed=false;
+  function getDist(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);}
+  img.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){e.preventDefault();startDist=getDist(e.touches);zoomed=true;img.style.transition='none';}
+  },{passive:false});
+  img.addEventListener('touchmove',e=>{
+    if(e.touches.length===2){e.preventDefault();const sc=Math.min(4,Math.max(1,getDist(e.touches)/startDist));img.style.transform=`scale(${sc})`;}
+  },{passive:false});
+  img.addEventListener('touchend',e=>{
+    if(e.touches.length<2){zoomed=false;img.style.transition='transform .35s cubic-bezier(.25,.46,.45,.94)';img.style.transform='scale(1)';}
+  });
+  ov.addEventListener('click',e=>{if(!zoomed)ov.remove();});
   ov.appendChild(img);document.body.appendChild(ov);
 }
 function refreshMonthHeader(k){
