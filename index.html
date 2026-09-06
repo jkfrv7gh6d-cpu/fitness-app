@@ -313,6 +313,20 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .photo-trash{position:absolute;top:5px;right:5px;z-index:10;background:rgba(0,0,0,.65);border:none;border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff}
 .pending-badge{position:absolute;top:6px;right:6px;z-index:10;background:rgba(255,165,0,.85);border-radius:10px;padding:2px 6px;font-size:11px;font-weight:600;color:#fff}
 .month-notes{display:block;width:calc(100% - 26px);margin:8px 13px 13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);border-radius:12px;padding:11px;color:var(--text);font-size:16px;resize:none;min-height:68px}
+/* ─── COMPARE MODE ─── */
+.month-outer.compare-sel-a .month-card{border:2px solid var(--blue);box-shadow:0 0 0 3px rgba(10,132,255,.2)}
+.month-outer.compare-sel-b .month-card{border:2px solid var(--orange);box-shadow:0 0 0 3px rgba(255,159,10,.2)}
+.cmp-overlay{position:fixed;inset:0;background:#000;z-index:9998;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
+.cmp-top{padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 10px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.cmp-label{flex:1;font-size:13px;font-weight:600;color:rgba(255,255,255,.85);text-align:center}
+.cmp-close{background:rgba(255,255,255,.15);border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.cmp-wrap{flex:1;position:relative;overflow:hidden;touch-action:none}
+.cmp-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.cmp-line{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.85);transform:translateX(-50%);pointer-events:none;z-index:10}
+.cmp-circle{position:absolute;top:50%;width:44px;height:44px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-size:16px;z-index:11;box-shadow:0 2px 12px rgba(0,0,0,.6);cursor:grab;touch-action:none;font-family:inherit}
+.cmp-nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);flex-shrink:0}
+.cmp-dot{min-width:58px;height:36px;border-radius:18px;border:1.5px solid rgba(255,255,255,.25);background:transparent;color:rgba(255,255,255,.5);font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;padding:0 12px;font-family:inherit}
+.cmp-dot.active{background:#fff;color:#000;border-color:#fff}
 .month-notes:focus{outline:none;border-color:var(--blue)}
 
 /* ─── SETTINGS ─── */
@@ -706,6 +720,7 @@ let S={
 let DB,gsiReady=false;
 let driveFolderIdCache=null;
 let _brouillonOpen=false;
+let _compareMode=false,_compareSel=[],_cmpPairs=[],_cmpMonthNames=['',''];
 
 // ─── UTILS ───────────────────────────────────────────────────────────────────
 function tds(){return new Date().toISOString().split('T')[0]}
@@ -2436,7 +2451,11 @@ function renderHistory(){
   const _hiddenCount=_sortedIdx.length-WEEK_LIMIT;
   if(_hiddenCount>0){html+=`<button class="see-more-weeks-btn" onclick="showAllWeeks()">${_hiddenCount} semaine${_hiddenCount>1?'s':''} précédente${_hiddenCount>1?'s':''} ▼</button>`;}
 
-  html+=`<div style="font-size:16px;font-weight:700;margin:18px 0 9px">📸 Photos mensuelles</div>`;
+  html+=`<div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 9px">
+    <div style="font-size:16px;font-weight:700">📸 Photos mensuelles</div>
+    <button class="btn btn-sm${_compareMode?' btn-blue':''}" onclick="toggleCompareMode()">${_compareMode?'✕ Annuler':'⚖️ Comparer'}</button>
+  </div>
+  ${_compareMode?'<div id="compare-bar" style="margin-bottom:10px"></div>':''}`;
   S.photoMonths.slice().sort((a,b)=>b.localeCompare(a)).forEach(k=>{
     html+=monthHtml(k,fmtFullDate(k));
   });
@@ -2448,6 +2467,7 @@ function renderHistory(){
   drawChart();loadPhotos();loadNotes();
   initWeekSwipes();initMonthSwipes();
   attachDecimalFix();
+  if(_compareMode)renderCompareBar();
 }
 
 function monthHtml(k,mName){
@@ -2503,7 +2523,86 @@ function showAllWeeks(){
   document.querySelectorAll('.week-hidden').forEach(el=>{el.style.display='';el.classList.remove('week-hidden');});
   const btn=document.querySelector('.see-more-weeks-btn');if(btn)btn.remove();
 }
+function toggleCompareMode(){_compareMode=!_compareMode;_compareSel=[];renderHistory();}
+function selectForCompare(k){
+  if(_compareSel.includes(k)){_compareSel=_compareSel.filter(x=>x!==k);}
+  else if(_compareSel.length<2){_compareSel.push(k);}
+  renderCompareBar();
+}
+function renderCompareBar(){
+  S.photoMonths.forEach(mk=>{
+    const el=document.getElementById('mo-'+mk);if(!el)return;
+    el.classList.remove('compare-sel-a','compare-sel-b');
+    if(mk===_compareSel[0])el.classList.add('compare-sel-a');
+    if(mk===_compareSel[1])el.classList.add('compare-sel-b');
+  });
+  const bar=document.getElementById('compare-bar');if(!bar)return;
+  bar.innerHTML=_compareSel.length<2
+    ?`<div style="color:var(--t2);font-size:13px;text-align:center;padding:4px 0">${_compareSel.length===0?'Sélectionne deux mois à comparer':'Sélectionne un deuxième mois'}</div>`
+    :`<button class="btn btn-blue btn-full" style="min-height:44px" onclick="openComparison('${_compareSel[0]}','${_compareSel[1]}')">Voir la comparaison →</button>`;
+}
+function openComparison(kA,kB){
+  const SLOTS=['Face','Côté G','Côté D','Dos'];
+  _cmpPairs=[];_cmpMonthNames=[fmtFullDate(kA),fmtFullDate(kB)];
+  for(let pi=0;pi<4;pi++){
+    const iA=document.getElementById(`ps-${kA}-${pi}`)?.querySelector('img');
+    const iB=document.getElementById(`ps-${kB}-${pi}`)?.querySelector('img');
+    if(iA?.src&&iB?.src)_cmpPairs.push({pi,label:SLOTS[pi],srcA:iA.src,srcB:iB.src});
+  }
+  const ov=document.createElement('div');ov.className='cmp-overlay';ov.id='cmp-overlay';
+  if(!_cmpPairs.length){
+    ov.innerHTML=`<div class="cmp-top"><div style="width:36px"></div><div class="cmp-label">${_cmpMonthNames[0]} vs ${_cmpMonthNames[1]}</div><button class="cmp-close" onclick="document.getElementById('cmp-overlay').remove()">✕</button></div><div style="flex:1;display:flex;align-items:center;justify-content:center"><div style="color:rgba(255,255,255,.5);font-size:15px;text-align:center;padding:20px">Aucune photo en commun<br>pour ces deux mois</div></div>`;
+    document.body.appendChild(ov);return;
+  }
+  const p0=_cmpPairs[0];
+  const nav=_cmpPairs.map((p,i)=>`<button class="cmp-dot${i===0?' active':''}" onclick="_cmpGo(${i})">${p.label}</button>`).join('');
+  ov.innerHTML=`
+    <div class="cmp-top">
+      <button class="cmp-close" onclick="document.getElementById('cmp-overlay').remove()">✕</button>
+      <div class="cmp-label" id="cmp-label">${p0.label} — ${_cmpMonthNames[0]} vs ${_cmpMonthNames[1]}</div>
+      <div style="width:36px"></div>
+    </div>
+    <div class="cmp-wrap" id="cmp-wrap">
+      <img class="cmp-img" id="cmp-img-a" src="${p0.srcA}">
+      <img class="cmp-img" id="cmp-img-b" src="${p0.srcB}" style="clip-path:inset(0 0 0 50%)">
+      <div class="cmp-line" id="cmp-line" style="left:50%"></div>
+      <div class="cmp-circle" id="cmp-circle" style="left:50%">⇔</div>
+    </div>
+    <div class="cmp-nav">${nav}</div>`;
+  document.body.appendChild(ov);
+  initCmpSlider();
+}
+function _cmpGo(i){
+  if(!_cmpPairs[i])return;
+  const p=_cmpPairs[i];
+  const lb=document.getElementById('cmp-label');if(lb)lb.textContent=p.label+' — '+_cmpMonthNames[0]+' vs '+_cmpMonthNames[1];
+  const iA=document.getElementById('cmp-img-a');const iB=document.getElementById('cmp-img-b');
+  if(iA)iA.src=p.srcA;
+  if(iB){iB.src=p.srcB;iB.style.clipPath='inset(0 0 0 50%)';}
+  const ln=document.getElementById('cmp-line');const ci=document.getElementById('cmp-circle');
+  if(ln)ln.style.left='50%';if(ci)ci.style.left='50%';
+  document.querySelectorAll('.cmp-dot').forEach((d,j)=>d.classList.toggle('active',j===i));
+}
+function initCmpSlider(){
+  const wrap=document.getElementById('cmp-wrap');
+  const iB=document.getElementById('cmp-img-b');
+  const line=document.getElementById('cmp-line');
+  const circ=document.getElementById('cmp-circle');
+  if(!wrap||!iB)return;
+  function setX(cx){
+    const r=wrap.getBoundingClientRect();
+    const p=Math.min(100,Math.max(0,(cx-r.left)/r.width*100));
+    iB.style.clipPath=`inset(0 0 0 ${p}%)`;
+    if(line)line.style.left=p+'%';if(circ)circ.style.left=p+'%';
+  }
+  circ.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+  circ.addEventListener('touchmove',e=>{e.preventDefault();setX(e.touches[0].clientX);},{passive:false});
+  wrap.addEventListener('touchstart',e=>{if(e.touches.length===1)setX(e.touches[0].clientX);},{passive:true});
+  wrap.addEventListener('touchmove',e=>{if(e.touches.length===1){e.preventDefault();setX(e.touches[0].clientX);}},{passive:false});
+  circ.addEventListener('mousedown',()=>{const mv=e=>setX(e.clientX);const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);};addEventListener('mousemove',mv);addEventListener('mouseup',up);});
+}
 function togMonth(k){
+  if(_compareMode){selectForCompare(k);return;}
   const card=document.getElementById('mc-'+k);if(!card)return;
   card.classList.toggle('open');
   const chev=card.querySelector('.month-chev');
