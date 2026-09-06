@@ -66,7 +66,7 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 
 /* ─── GAUGES ─── */
 .gauges-row{display:flex;justify-content:space-around;padding:14px 6px;margin-bottom:10px}
-.gauges-sticky-wrap{position:sticky;top:var(--gauges-sticky-top,60px);z-index:50;background:transparent;padding-bottom:0;margin-bottom:0}
+.gauges-sticky-wrap{position:relative;z-index:50;background:transparent;padding-bottom:0;margin-bottom:0}
 .gauges-sticky-wrap .gauges-row{margin-bottom:0}
 .gauges-chip-card{background:rgba(18,18,30,.65);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1);border-radius:16px;margin-bottom:10px}
 .page-title-chip-inline{background:rgba(18,18,30,.65);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1);border-radius:16px;padding:10px 18px;display:flex;align-items:baseline;gap:10px;margin-bottom:12px;width:fit-content;max-width:100%}
@@ -998,6 +998,21 @@ document.documentElement.classList.toggle('is-pwa',isPWA);
 // Mesure réelle du chip titre et du pill nav pour que le premier/dernier élément
 // de chaque onglet ne soit jamais caché derrière ces éléments flottants
 // Mesure uniquement le chip titre (le padding-bottom est fixe en CSS, lié à la hauteur du pill)
+function _setupTodaySticky(){
+  const tabEl=document.getElementById('tab-today');
+  if(!tabEl)return;
+  tabEl.addEventListener('scroll',()=>{
+    const w=tabEl.querySelector('.gauges-sticky-wrap');
+    if(!w)return;
+    const target=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gauges-sticky-top'))||60;
+    // Reset transform AVANT de lire offsetTop (transform n'affecte pas offsetTop)
+    w.style.transform='';
+    const naturalTop=w.offsetTop-tabEl.scrollTop;
+    if(naturalTop<target){
+      w.style.transform='translateY('+Math.round(target-naturalTop)+'px)';
+    }
+  },{passive:true});
+}
 function adjustScrollPadding(){
   const titleChip=document.querySelector('.page-title-chip');
   const contents=document.querySelectorAll('.tab-content');
@@ -1014,6 +1029,7 @@ function adjustScrollPadding(){
   document.documentElement.style.setProperty('--gauges-sticky-top',chipTop+'px');
 }
 document.addEventListener('DOMContentLoaded',adjustScrollPadding);
+document.addEventListener('DOMContentLoaded',_setupTodaySticky);
 document.addEventListener('DOMContentLoaded',initSwipeDay);
 window.addEventListener('resize',adjustScrollPadding);
 window.addEventListener('orientationchange',()=>setTimeout(adjustScrollPadding,150));
