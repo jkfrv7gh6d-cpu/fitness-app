@@ -1001,16 +1001,24 @@ document.documentElement.classList.toggle('is-pwa',isPWA);
 function _setupTodaySticky(){
   const tabEl=document.getElementById('tab-today');
   if(!tabEl)return;
+  let _off=null,_tgt=60;
+  // Appelé après chaque render : mesure offsetTop une seule fois
+  window._remeasureTodaySticky=()=>{
+    const w=tabEl.querySelector('.gauges-sticky-wrap');
+    if(!w){_off=null;return;}
+    w.style.transform='';
+    _off=w.offsetTop;
+    _tgt=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gauges-sticky-top'))||60;
+    const nat=_off-tabEl.scrollTop;
+    w.style.transform=nat<_tgt?'translateY('+Math.round(_tgt-nat)+'px)':'';
+  };
+  // Scroll handler : arithmétique pure, zéro reflow
   tabEl.addEventListener('scroll',()=>{
+    if(_off===null)return;
     const w=tabEl.querySelector('.gauges-sticky-wrap');
     if(!w)return;
-    const target=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gauges-sticky-top'))||60;
-    // Reset transform AVANT de lire offsetTop (transform n'affecte pas offsetTop)
-    w.style.transform='';
-    const naturalTop=w.offsetTop-tabEl.scrollTop;
-    if(naturalTop<target){
-      w.style.transform='translateY('+Math.round(target-naturalTop)+'px)';
-    }
+    const nat=_off-tabEl.scrollTop;
+    w.style.transform=nat<_tgt?'translateY('+Math.round(_tgt-nat)+'px)':'';
   },{passive:true});
 }
 function adjustScrollPadding(){
@@ -1027,6 +1035,7 @@ function adjustScrollPadding(){
     }
   });
   document.documentElement.style.setProperty('--gauges-sticky-top',chipTop+'px');
+  requestAnimationFrame(()=>window._remeasureTodaySticky?.());
 }
 document.addEventListener('DOMContentLoaded',adjustScrollPadding);
 document.addEventListener('DOMContentLoaded',_setupTodaySticky);
@@ -1293,6 +1302,7 @@ function renderToday(){
   html+=`<div class="scroll-end"></div>`;
   document.getElementById('tab-today').innerHTML=html;
   attachDecimalFix();
+  requestAnimationFrame(()=>window._remeasureTodaySticky?.());
 }
 
 function gaugeHtml(id,ico,cur,tgt,unit,name){
@@ -1877,6 +1887,7 @@ function renderBrouillon(){
   document.getElementById('tab-today').innerHTML=html;
   attachDecimalFix();
   _open.forEach(id=>{const el=document.getElementById('meal-'+id);if(el)el.classList.add('open');});
+  requestAnimationFrame(()=>window._remeasureTodaySticky?.());
 }
 function onKC(inp){
   const{line}=getML(inp.dataset.meal,inp.dataset.line);
