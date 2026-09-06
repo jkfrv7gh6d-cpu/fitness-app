@@ -66,7 +66,8 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 
 /* ─── GAUGES ─── */
 .gauges-row{display:flex;justify-content:space-around;padding:14px 6px;margin-bottom:10px}
-.gauges-sticky-wrap{position:sticky;top:var(--gauges-sticky-top,80px);z-index:50;margin:0 -14px;padding:0 14px 4px;background:rgba(15,15,26,.97);box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.gauges-sticky-wrap{position:sticky;top:var(--gauges-sticky-top,80px);z-index:50;background:#0f0f1a;border-bottom:1px solid rgba(255,255,255,.07);padding-bottom:8px;margin-bottom:10px}
+.gauges-sticky-wrap .gauges-row{margin-bottom:0}
 .gauge-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
 .gauge-ring{position:relative;width:72px;height:72px}
 .gauge-ring svg{display:block}
@@ -1174,9 +1175,7 @@ function renderToday(){
   </div>
   <div class="brouillon-link-wrap"><button class="brouillon-link" onclick="openBrouillon()">✏️ Brouillon</button></div>
   <div class="gauges-sticky-wrap">
-    <div class="card" style="margin-bottom:6px">
-      <div class="gauges-row" id="today-gauges">${gaugesBlockHtml()}</div>
-    </div>
+    <div class="gauges-row" id="today-gauges">${gaugesBlockHtml()}</div>
   </div>`;
   html+='<div id="meals-slide-wrap">';
   meals.forEach(meal=>{
@@ -1764,9 +1763,7 @@ function renderBrouillon(){
     <button class="brouillon-back-btn" onclick="closeBrouillon()">← Retour</button>
   </div>
   <div class="gauges-sticky-wrap">
-    <div class="card" style="margin-bottom:6px">
-      <div class="gauges-row" id="brouillon-gauges">${brouillonGaugesHtml()}</div>
-    </div>
+    <div class="gauges-row" id="brouillon-gauges">${brouillonGaugesHtml()}</div>
   </div>`;
   meals.forEach(meal=>{
     html+=`<div class="card meal-card" id="meal-${meal.id}">
