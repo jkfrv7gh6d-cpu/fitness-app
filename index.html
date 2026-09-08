@@ -583,8 +583,8 @@ function saveCoefs(coefs,lipCoef){
   localStorage.setItem('lipCoef',String(lipCoef));
   schedSync();
 }
-const CATS=['Protéine','Glucide','Légume','Lipide','Fruit','Dessert'];
-const CAT_CLR={'Protéine':'#64D2FF','Glucide':'#FFD60A','Légume':'#30D158','Lipide':'#FF9F0A','Fruit':'#FF6B6B','Dessert':'#BF5AF2'};
+const CATS=['Protéine','Glucide','Légume','Lipide','Fruit','Dessert','Condiments','Produits laitiers','Suppléments'];
+const CAT_CLR={'Protéine':'#64D2FF','Glucide':'#FFD60A','Légume':'#30D158','Lipide':'#FF9F0A','Fruit':'#FF6B6B','Dessert':'#BF5AF2','Condiments':'#AC8E68','Produits laitiers':'#5AC8FA','Suppléments':'#FF2D55'};
 
 // ─── FOODS ───────────────────────────────────────────────────────────────────
 const FD_DEFAULT=[
@@ -655,6 +655,29 @@ const FD_DEFAULT=[
   {id:'cacao',name:'Cacao en poudre non sucré',cat:'Dessert',kcal:228,gluc:12,lip:14,prot:19},
   {id:'coco_rapee',name:'Coco râpée',cat:'Dessert',kcal:660,gluc:7,lip:65,prot:6},
   {id:'beurre_amande',name:"Beurre d'amande",cat:'Dessert',kcal:614,gluc:9,lip:55,prot:22},
+  // Condiments
+  {id:'miel',name:'Miel',cat:'Condiments',kcal:304,gluc:82,lip:0,prot:.3},
+  {id:'confiture_gen',name:'Confiture (générique)',cat:'Condiments',kcal:250,gluc:61,lip:.1,prot:.5},
+  {id:'ketchup',name:'Ketchup',cat:'Condiments',kcal:112,gluc:26,lip:.2,prot:1.8},
+  {id:'mayo_light',name:'Mayonnaise light',cat:'Condiments',kcal:296,gluc:8,lip:28,prot:1.3},
+  {id:'nutella',name:'Nutella',cat:'Condiments',kcal:530,gluc:57.5,lip:31.5,prot:6.3},
+  {id:'sirop_agave',name:"Sirop d'agave",cat:'Condiments',kcal:310,gluc:76,lip:0,prot:.1},
+  {id:'moutarde',name:'Moutarde',cat:'Condiments',kcal:60,gluc:5,lip:3.5,prot:3.7},
+  // Produits laitiers
+  {id:'skyr',name:'Skyr nature',cat:'Produits laitiers',kcal:63,gluc:4,lip:.2,prot:11},
+  {id:'lait_entier',name:'Lait entier',cat:'Produits laitiers',kcal:65,gluc:4.7,lip:3.6,prot:3.2},
+  {id:'lait_demi',name:'Lait demi-écrémé',cat:'Produits laitiers',kcal:46,gluc:4.8,lip:1.6,prot:3.2},
+  {id:'fb20',name:'Fromage blanc 20%',cat:'Produits laitiers',kcal:98,gluc:3.9,lip:6.3,prot:6.5},
+  {id:'gruyere',name:'Gruyère',cat:'Produits laitiers',kcal:413,gluc:0,lip:32,prot:29},
+  {id:'mozzarella',name:'Mozzarella',cat:'Produits laitiers',kcal:242,gluc:2.7,lip:17.3,prot:18.9},
+  {id:'parmesan',name:'Parmesan',cat:'Produits laitiers',kcal:431,gluc:3.2,lip:29,prot:38},
+  // Suppléments
+  {id:'creatine',name:'Créatine monohydrate',cat:'Suppléments',kcal:0,gluc:0,lip:0,prot:0},
+  {id:'bcaa',name:'BCAAs',cat:'Suppléments',kcal:20,gluc:0,lip:0,prot:5},
+  {id:'gainer',name:'Gainer masse',cat:'Suppléments',kcal:384,gluc:70,lip:3,prot:30},
+  {id:'omega3',name:'Oméga-3 (capsule)',cat:'Suppléments',kcal:9,gluc:0,lip:1,prot:0},
+  {id:'vitc',name:'Vitamine C',cat:'Suppléments',kcal:0,gluc:0,lip:0,prot:0},
+  {id:'magnesium',name:'Magnésium',cat:'Suppléments',kcal:0,gluc:0,lip:0,prot:0},
 ];
 
 // ─── MEAL TEMPLATES ──────────────────────────────────────────────────────────
@@ -1305,7 +1328,7 @@ function renderToday(){
     });
 
     html+=`<div class="add-line-row">
-      ${CATS.map(cat=>`<button class="al-btn" onclick="addLine('${meal.id}','${cat}')">＋${cat==='Protéine'?'Prot':cat==='Glucide'?'Gluc':cat==='Légume'?'Légume':cat==='Lipide'?'Lip':cat==='Fruit'?'Fruit':'Dessert'}</button>`).join('')}
+      ${CATS.map(cat=>{const _l={'Protéine':'Prot','Glucide':'Gluc','Légume':'Légume','Lipide':'Lip','Fruit':'Fruit','Dessert':'Dessert','Condiments':'Cond','Produits laitiers':'Laitier','Suppléments':'Suppl'};return`<button class="al-btn" onclick="addLine('${meal.id}','${cat}')">＋${_l[cat]||cat}</button>`;}).join('')}
       <button class="al-btn al-btn-recipe" onclick="openRecipePicker('${meal.id}')">🍳 Recette</button>
     </div></div></div>`;
   });
