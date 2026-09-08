@@ -1917,7 +1917,7 @@ function renderBrouillon(){
       </div>`;
     });
     html+=`<div class="add-line-row">
-      ${CATS.map(cat=>`<button class="al-btn" onclick="addBrouillonLine('${meal.id}','${cat}')">＋${cat==='Protéine'?'Prot':cat==='Glucide'?'Gluc':cat==='Légume'?'Légume':cat==='Lipide'?'Lip':cat==='Fruit'?'Fruit':'Dessert'}</button>`).join('')}
+      ${CATS.map(cat=>{const _l={'Protéine':'Prot','Glucide':'Gluc','Légume':'Légume','Lipide':'Lip','Fruit':'Fruit','Dessert':'Dessert','Condiments':'Cond','Produits laitiers':'Laitier','Suppléments':'Suppl'};return`<button class="al-btn" onclick="addBrouillonLine('${meal.id}','${cat}')">＋${_l[cat]||cat}</button>`;}).join('')}
       <button class="al-btn al-btn-recipe" onclick="openBrouillonRecipePicker('${meal.id}')">🍳 Recette</button>
     </div></div></div>`;
   });
