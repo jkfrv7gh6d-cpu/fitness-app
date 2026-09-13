@@ -2221,8 +2221,7 @@ function fillRecetteDetailUI(){
   document.getElementById('recette-photo-placeholder').style.display='block';
   document.getElementById('btn-delete-recette-photo').style.display='none';
   document.querySelectorAll('#recette-photo-zone img').forEach(img=>img.remove());
-  document.getElementById('recette-add-line-row').innerHTML=CATS.map(cat=>
-    `<button class="al-btn" onclick="addRecetteIngredient('${cat}')">＋${cat==='Protéine'?'Prot':cat==='Glucide'?'Gluc':cat==='Légume'?'Légume':cat==='Lipide'?'Lip':cat==='Fruit'?'Fruit':'Dessert'}</button>`).join('');
+  document.getElementById('recette-add-line-row').innerHTML=CATS.map(cat=>{const _l={'Protéine':'Prot','Glucide':'Gluc','Légume':'Légume','Lipide':'Lip','Fruit':'Fruit','Dessert':'Dessert','Condiments':'Cond','Produits laitiers':'Laitier','Suppléments':'Suppl'};return`<button class="al-btn" onclick="addRecetteIngredient('${cat}')">＋${_l[cat]||cat}</button>`;}).join('');
   renderRecetteIngredients();
 }
 function setRecettePhotoPreview(url,pending){
