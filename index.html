@@ -290,6 +290,45 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .hist-inp{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);border-radius:9px;color:var(--text);font-size:14px;font-weight:600;padding:7px 9px;text-align:right;min-height:40px;width:120px}
 .hist-inp:focus{outline:none;border-color:var(--blue)}
 .hist-sel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);border-radius:9px;color:var(--text);font-size:14px;padding:7px 9px;min-height:40px;appearance:none;-webkit-appearance:none}
+#hist-chart{width:100%;display:block;border-radius:8px}
+
+/* History — metric pills */
+.hist-metric-pill{flex-shrink:0;padding:7px 13px;border-radius:14px;border:1.5px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:rgba(255,255,255,.55);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;transition:all .25s}
+.hm-poids{background:rgba(48,209,88,.18)!important;border-color:#30D158!important;color:#30D158!important}
+.hm-taille{background:rgba(10,132,255,.18)!important;border-color:#0A84FF!important;color:#0A84FF!important}
+.hm-hanche{background:rgba(191,90,242,.18)!important;border-color:#BF5AF2!important;color:#BF5AF2!important}
+.hm-bras{background:rgba(255,159,10,.18)!important;border-color:#FF9F0A!important;color:#FF9F0A!important}
+.hm-cuisse{background:rgba(255,107,107,.18)!important;border-color:#FF6B6B!important;color:#FF6B6B!important}
+.hm-graisse{background:rgba(255,69,58,.18)!important;border-color:#FF453A!important;color:#FF453A!important}
+.hm-muscle{background:rgba(90,200,250,.18)!important;border-color:#5AC8FA!important;color:#5AC8FA!important}
+.hm-combo{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.35)!important;color:#fff!important}
+/* History — period pills */
+.hist-period-pill{flex:1;white-space:nowrap;padding:5px 11px;border-radius:11px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.06);color:rgba(255,255,255,.55);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .25s}
+.hist-period-pill.active{background:rgba(10,132,255,.2);border-color:#0A84FF;color:#0A84FF}
+/* History — month navigator arrow */
+.hist-nav-arrow{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;transition:all .2s;flex-shrink:0;line-height:1}
+.hist-nav-arrow:active{background:rgba(255,255,255,.18);transform:scale(.9)}
+.hist-nav-arrow:disabled{opacity:.22;cursor:default;transform:none}
+/* History — week chips */
+.hist-week-chip{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 14px;border-radius:14px;border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);cursor:pointer;min-width:82px;transition:all .25s;font-family:inherit}
+.hist-week-chip:active{transform:scale(.95)}
+.hist-week-chip-date{font-size:11px;font-weight:700;color:rgba(255,255,255,.55);white-space:nowrap}
+.hist-week-chip-wt{font-size:15px;font-weight:800;color:rgba(255,255,255,.85)}
+.hist-week-chip-sub{font-size:10px;color:rgba(255,255,255,.3)}
+.hist-week-chip.active{background:rgba(48,209,88,.14);border-color:#30D158}
+.hist-week-chip.active .hist-week-chip-date{color:#30D158}
+.hist-week-chip.active .hist-week-chip-wt{color:#30D158}
+/* History — section toggles in active week card */
+.wk-sec-toggle{display:flex;align-items:center;justify-content:space-between;padding:11px 2px 5px;cursor:pointer;user-select:none;margin-top:8px;border-top:1px solid rgba(255,255,255,.07)}
+.wk-sec-lbl{font-size:11px;font-weight:700;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center}
+.wk-sec-chev{font-size:10px;color:rgba(255,255,255,.25);transition:transform .3s}
+.wk-sec-toggle.open .wk-sec-chev{transform:rotate(180deg)}
+.wk-sec-body{display:none}
+.wk-sec-body.open{display:block}
+.wk-sep-lbl{font-size:11px;color:rgba(255,255,255,.55);font-weight:600;padding:6px 0 2px;display:flex;align-items:center}
+/* History — picker year nav button */
+.hist-picker-yr-btn{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font-size:20px;cursor:pointer;font-family:inherit;line-height:1}
+.hist-picker-yr-btn:disabled{opacity:.22;cursor:default}
 
 /* Month photos */
 .month-outer{position:relative;overflow:hidden;border-radius:var(--r);margin-bottom:10px}
@@ -2489,57 +2528,118 @@ async function saveRecette(){
 // ─── HISTORY ─────────────────────────────────────────────────────────────────
 const MOIS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 
+// ─── HISTORY CHART CONFIG ─────────────────────────────────────────────────────
+const CHART_CFG={
+  poids:         {label:'⚖️ Poids',             field:'weight',               unit:'kg', color:'#30D158',dec:1},
+  taille:        {label:'📏 Taille',             field:'waist',                unit:'cm', color:'#0A84FF',dec:1},
+  hanche:        {label:'🫧 Hanche',             field:'hip',                  unit:'cm', color:'#BF5AF2',dec:1},
+  bras:          {label:'💪 Bras G·D',           fields:['armL','armR'],       unit:'cm', color:'#FF9F0A',color2:'#FFD166',dec:1,labels:['Gauche','Droite']},
+  cuisse:        {label:'🦵 Cuisses G·D',        fields:['thighL','thighR'],   unit:'cm', color:'#FF6B6B',color2:'#FFB3B3',dec:1,labels:['Gauche','Droite']},
+  graisse:       {label:'🔥 % Masse grasse',     field:'fatPct',               unit:'%',  color:'#FF453A',dec:1},
+  muscle:        {label:'💎 % Masse musculaire', field:'musPct',               unit:'%',  color:'#5AC8FA',dec:1},
+  poids_graisse: {label:'📊 Poids + Graisse',    fields:['weight','fatPct'],   combo:true,colors:['#30D158','#FF453A'],labels:['Poids (kg)','% Graisse'],dec:1},
+  graisse_muscle:{label:'📊 Graisse + Muscle',   fields:['fatKg','musKg'],     unit:'kg', color:'#FF453A',color2:'#5AC8FA',dec:1,labels:['Graisse (kg)','Muscle (kg)']},
+};
+let _chartMetric='poids';
+let _chartMonths=3;
+let _histYM='';
+let _histSelDate='';
+let _histPickerYear=new Date().getFullYear();
+
 function renderHistory(){
-  let html=`<div class="card chart-card"><div class="chart-title">📈 Poids · 3 derniers mois</div><canvas id="weight-chart" height="160"></canvas></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
+  // Init _histYM if first time or empty
+  if(!_histYM){
+    const sorted=[...S.history].filter(w=>w.dateRaw||w.date).sort((a,b)=>((b.dateRaw||b.date)||'').localeCompare((a.dateRaw||a.date)||''));
+    if(sorted.length){
+      _histYM=(sorted[0].dateRaw||sorted[0].date||'').substring(0,7);
+    }else{
+      const n=new Date();_histYM=n.getFullYear()+'-'+(n.getMonth()<9?'0':'')+(n.getMonth()+1);
+    }
+  }
+
+  // Build month picker year nav buttons style
+  const _pickerStyle='width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font-size:20px;cursor:pointer;font-family:inherit;line-height:1';
+
+  let html=`
+  <!-- Month picker overlay (position:fixed relative to #app due to transform) -->
+  <div id="hist-picker-ov" style="display:none;position:fixed;top:60px;left:14px;right:14px;z-index:500;background:rgba(18,18,30,.97);backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);border:1px solid rgba(255,255,255,.18);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.7);padding:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <button class="hist-picker-yr-btn" id="hist-picker-prev" onclick="_histPickerYearStep(-1)">‹</button>
+      <span id="hist-picker-yr-lbl" style="font-size:17px;font-weight:700"></span>
+      <button class="hist-picker-yr-btn" id="hist-picker-next" onclick="_histPickerYearStep(1)">›</button>
+    </div>
+    <div id="hist-picker-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px"></div>
+    <button onclick="_histClosePicker()" style="width:100%;margin-top:12px;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:rgba(255,255,255,.6);font-size:14px;cursor:pointer;font-family:inherit">Fermer</button>
+  </div>
+
+  <!-- Chart card -->
+  <div class="card chart-card">
+    <div style="display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-bottom:10px">
+      <span id="hist-chart-label" style="font-size:15px;font-weight:700">⚖️ Poids</span>
+      <div style="display:flex;gap:5px">
+        <button class="hist-period-pill" onclick="_setChartPeriod(1,this)">1 mois</button>
+        <button class="hist-period-pill active" onclick="_setChartPeriod(3,this)">3 mois</button>
+        <button class="hist-period-pill" onclick="_setChartPeriod(6,this)">6 mois</button>
+        <button class="hist-period-pill" onclick="_setChartPeriod(9,this)">9 mois</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch">
+      <button class="hist-metric-pill hm-poids" onclick="_setChartMetric('poids',this)">⚖️ Poids</button>
+      <button class="hist-metric-pill" onclick="_setChartMetric('taille',this)">📏 Taille</button>
+      <button class="hist-metric-pill" onclick="_setChartMetric('hanche',this)">🫧 Hanche</button>
+      <button class="hist-metric-pill" onclick="_setChartMetric('bras',this)">💪 Bras G·D</button>
+      <button class="hist-metric-pill" onclick="_setChartMetric('cuisse',this)">🦵 Cuisses G·D</button>
+      <button class="hist-metric-pill" onclick="_setChartMetric('graisse',this)">🔥 % Graisse</button>
+      <button class="hist-metric-pill" onclick="_setChartMetric('muscle',this)">💎 % Muscle</button>
+      <button class="hist-metric-pill" onclick="_setChartMetric('poids_graisse',this)">📊 Poids + Graisse</button>
+      <button class="hist-metric-pill" onclick="_setChartMetric('graisse_muscle',this)">📊 Graisse + Muscle</button>
+    </div>
+    <canvas id="hist-chart" height="160"></canvas>
+  </div>
+
+  <!-- Semaines header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;margin-top:4px">
     <div style="font-size:16px;font-weight:700">Semaines</div>
     <button class="btn btn-sm" onclick="addWeek()">＋ Semaine</button>
-  </div>`;
+  </div>
 
-  const _sortedIdx=S.history.map((_,i)=>i).sort((a,b)=>{
-    const da=S.history[a].dateRaw||S.history[a].date||'';
-    const db=S.history[b].dateRaw||S.history[b].date||'';
-    if(!da&&!db)return 0;if(!da)return 1;if(!db)return -1;
-    return db.localeCompare(da);
-  });
-  const WEEK_LIMIT=4;
-  _sortedIdx.forEach((ri,displayIdx)=>{
-    const w=S.history[ri];
-    const wDisplay=w.date?fmtDate(w.date):'— date —';
-    const hidden=displayIdx>=WEEK_LIMIT;
-    html+=`<div class="week-outer${hidden?' week-hidden':''}" id="wo-${ri}"${hidden?' style="display:none"':''}>
-      <div class="card week-card" id="wk-${ri}">
-        <div class="week-hdr" onclick="togWk(${ri})">
-          <div class="week-hdr-info">
-            <div class="week-date-lbl">${wDisplay}</div>
-            <div class="week-wt-lbl">${w.weight?w.weight+' kg':'Poids non renseigné'}${w.waist?' · '+w.waist+' cm':''}</div>
-          </div><span class="chev">▼</span>
-        </div>
-        <div class="week-body">${wkFields(ri,w)}</div>
-      </div>
-      <button class="week-del" onclick="confirmDelWeek(${ri})">🗑️<br>Supprimer</button>
-    </div>`;
-  });
-  const _hiddenCount=_sortedIdx.length-WEEK_LIMIT;
-  if(_hiddenCount>0){html+=`<button class="see-more-weeks-btn" onclick="showAllWeeks()">${_hiddenCount} semaine${_hiddenCount>1?'s':''} précédente${_hiddenCount>1?'s':''} ▼</button>`;}
+  <!-- Month navigator -->
+  <div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:10px;gap:8px">
+    <button class="hist-nav-arrow" id="hist-nav-prev" onclick="_histNavMonth(-1)">‹</button>
+    <div style="flex:1;text-align:center;cursor:pointer;padding:4px 8px;border-radius:10px" onclick="_histOpenPicker()">
+      <div id="hist-nav-name" style="font-size:16px;font-weight:700"></div>
+      <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:1px">Appuie pour choisir une période</div>
+    </div>
+    <button class="hist-nav-arrow" id="hist-nav-next" onclick="_histNavMonth(1)">›</button>
+  </div>
 
-  html+=`<div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 9px">
+  <!-- Week chips -->
+  <div id="hist-week-chips" style="display:flex;gap:8px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch"></div>
+
+  <!-- Active week card -->
+  <div id="hist-week-card"></div>`;
+
+  // Photos section
+  let photoHtml=`<div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 9px">
     <div style="font-size:16px;font-weight:700">📸 Photos mensuelles</div>
     <button class="btn btn-sm${_compareMode?' btn-blue':''}" onclick="toggleCompareMode()">${_compareMode?'✕ Annuler':'⚖️ Comparer'}</button>
   </div>
   ${_compareMode?'<div id="compare-bar" style="margin-bottom:10px"></div>':''}`;
-  S.photoMonths.slice().sort((a,b)=>b.localeCompare(a)).forEach(k=>{
-    html+=monthHtml(k,fmtFullDate(k));
-  });
-  html+=`<div style="margin-bottom:10px">
-    <button class="btn btn-full" onclick="document.getElementById('modal-month').classList.add('open')">＋ Ajouter un mois</button>
-  </div>
-  <div class="scroll-end"></div>`;
-  document.getElementById('tab-history').innerHTML=html;
-  drawChart();loadPhotos();loadNotes();
-  initWeekSwipes();initMonthSwipes();
-  attachDecimalFix();
+  S.photoMonths.slice().sort((a,b)=>b.localeCompare(a)).forEach(k=>{photoHtml+=monthHtml(k,fmtFullDate(k));});
+  photoHtml+=`<div style="margin-bottom:10px"><button class="btn btn-full" onclick="document.getElementById('modal-month').classList.add('open')">＋ Ajouter un mois</button></div><div class="scroll-end"></div>`;
+
+  document.getElementById('tab-history').innerHTML=html+photoHtml;
+
+  // Init après DOM
+  _histUpdateNavLabel();
+  _histUpdateNavArrows();
+  _histRenderWeekChips();
+  loadPhotos();loadNotes();
+  initMonthSwipes();
   if(_compareMode)renderCompareBar();
+  // Réapplique la métrique et la période choisies (ces 2 fonctions redessinent le graphique)
+  _setChartMetric(_chartMetric,document.querySelector(`.hist-metric-pill[onclick*="'${_chartMetric}'"]`));
+  _setChartPeriod(_chartMonths,document.querySelector(`.hist-period-pill[onclick*="(${_chartMonths},"]`));
 }
 
 function monthHtml(k,mName){
@@ -2572,6 +2672,8 @@ function monthHtml(k,mName){
 }
 
 function wkFields(i,w){
+  const hasM=w.hip||w.armL||w.armR||w.thighL||w.thighR;
+  const hasC=w.fatPct||w.fatKg||w.musPct||w.musKg;
   return`<div class="wk-grid">
     <div class="wk-cell"><span class="wk-lbl">Date</span>
       <input class="hist-inp set-date" type="date" value="${w.dateRaw||''}" onchange="updWk(${i},'dateRaw',this.value);updWk(${i},'date',this.value)"></div>
@@ -2587,6 +2689,45 @@ function wkFields(i,w){
       <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.kcalOn||''}" placeholder="0" onchange="updWk(${i},'kcalOn',this.value)"></div>
     <div class="wk-cell"><span class="wk-lbl">Kcal OFF</span>
       <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.kcalOff||''}" placeholder="0" onchange="updWk(${i},'kcalOff',this.value)"></div>
+  </div>
+  <div class="wk-sec-toggle${hasM?' open':''}" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
+    <span class="wk-sec-lbl">📏 Mensurations</span>
+    <span class="wk-sec-chev">▼</span>
+  </div>
+  <div class="wk-sec-body${hasM?' open':''}">
+    <div class="wk-grid" style="margin-top:4px">
+      <div class="wk-cell"><span class="wk-lbl">Tour de hanche (cm)</span>
+        <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.hip||''}" placeholder="—" onchange="updWk(${i},'hip',this.value)"></div>
+      <div class="wk-cell"></div>
+      <div class="wk-cell" style="grid-column:1/-1"><span class="wk-sep-lbl"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#FF9F0A;margin-right:5px"></span>Bras</span></div>
+      <div class="wk-cell"><span class="wk-lbl">Bras gauche (cm)</span>
+        <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.armL||''}" placeholder="—" onchange="updWk(${i},'armL',this.value)"></div>
+      <div class="wk-cell"><span class="wk-lbl">Bras droit (cm)</span>
+        <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.armR||''}" placeholder="—" onchange="updWk(${i},'armR',this.value)"></div>
+      <div class="wk-cell" style="grid-column:1/-1"><span class="wk-sep-lbl"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#FF6B6B;margin-right:5px"></span>Cuisses</span></div>
+      <div class="wk-cell"><span class="wk-lbl">Cuisse gauche (cm)</span>
+        <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.thighL||''}" placeholder="—" onchange="updWk(${i},'thighL',this.value)"></div>
+      <div class="wk-cell"><span class="wk-lbl">Cuisse droite (cm)</span>
+        <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.thighR||''}" placeholder="—" onchange="updWk(${i},'thighR',this.value)"></div>
+    </div>
+  </div>
+  <div class="wk-sec-toggle${hasC?' open':''}" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
+    <span class="wk-sec-lbl">⚖️ Composition corporelle <span style="font-size:9px;font-weight:800;background:#0A84FF;color:#fff;padding:2px 5px;border-radius:5px;margin-left:5px;vertical-align:middle">RENPHO</span></span>
+    <span class="wk-sec-chev">▼</span>
+  </div>
+  <div class="wk-sec-body${hasC?' open':''}">
+    <div class="wk-grid" style="margin-top:4px">
+      <div class="wk-cell" style="grid-column:1/-1"><span class="wk-sep-lbl"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#FF453A;margin-right:5px"></span>Masse grasse</span></div>
+      <div class="wk-cell"><span class="wk-lbl">% Masse grasse</span>
+        <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.fatPct||''}" placeholder="—" onchange="updWk(${i},'fatPct',this.value)"></div>
+      <div class="wk-cell"><span class="wk-lbl">Masse grasse (kg)</span>
+        <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.fatKg||''}" placeholder="—" onchange="updWk(${i},'fatKg',this.value)"></div>
+      <div class="wk-cell" style="grid-column:1/-1"><span class="wk-sep-lbl"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#5AC8FA;margin-right:5px"></span>Masse musculaire</span></div>
+      <div class="wk-cell"><span class="wk-lbl">% Masse musculaire</span>
+        <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.musPct||''}" placeholder="—" onchange="updWk(${i},'musPct',this.value)"></div>
+      <div class="wk-cell"><span class="wk-lbl">Masse musculaire (kg)</span>
+        <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.musKg||''}" placeholder="—" onchange="updWk(${i},'musKg',this.value)"></div>
+    </div>
   </div>`;
 }
 
@@ -2710,23 +2851,17 @@ function updWk(i,f,v){
   S.history[i][f]=v;
   if(f==='dateRaw'&&v){S.history[i].date=v;}
   saveLocal();
-  if(['weight','dateRaw'].includes(f))setTimeout(drawChart,100);
-  if(f==='dateRaw'||f==='date'){
-    const lbl=document.querySelector(`#wk-${i} .week-date-lbl`);
-    if(lbl&&v)lbl.textContent=fmtDate(v);
-  }
-  if(f==='weight'||f==='waist'){
-    const wlbl=document.querySelector(`#wk-${i} .week-wt-lbl`);
-    if(wlbl){
-      const wt=S.history[i].weight;
-      const ws=S.history[i].waist;
-      wlbl.textContent=(wt?wt+' kg':'Poids non renseigné')+(ws?' · '+ws+' cm':'');
-    }
-  }
+  // Date changée : la vue suit la semaine éditée, même si elle change de mois
+  if(f==='dateRaw'&&v){_histSelDate=v;_histYM=v.slice(0,7);_histUpdateNavLabel();_histUpdateNavArrows();}
+  _histUpdateCardHeader(S.history[i]);
+  const chartFields=['weight','dateRaw','waist','hip','armL','armR','thighL','thighR','fatPct','fatKg','musPct','musKg'];
+  if(chartFields.includes(f))setTimeout(drawChart,100);
+  // La carte active n'est jamais reconstruite ici : le champ touché garde le focus (clavier iOS)
+  if(chartFields.includes(f)||f==='objective')setTimeout(()=>_histRenderWeekChips(true),50);
 }
 function confirmDelWeek(i){
   showConfirm('Êtes-vous sûr de vouloir supprimer cette semaine ?',()=>{
-    S.history.splice(i,1);saveLocal();renderHistory();
+    S.history.splice(i,1);saveLocal();_histSelDate='';renderHistory();
   });
 }
 function initWeekSwipes(){
@@ -2899,27 +3034,277 @@ function saveNote(k,v){const n=JSON.parse(localStorage.getItem('fv_notes')||'{}'
 function loadNotes(){const notes=JSON.parse(localStorage.getItem('fv_notes')||'{}');Object.entries(notes).forEach(([k,v])=>{const el=document.getElementById('mn-'+k);if(el)el.value=v})}
 
 function drawChart(){
-  const canvas=document.getElementById('weight-chart');if(!canvas)return;
-  const _now=new Date();const _cutoff=new Date(_now.getFullYear(),_now.getMonth()-3,_now.getDate());
-  const entries=S.history.filter(w=>w.weight&&(w.dateRaw||w.date)&&new Date(w.dateRaw||w.date)>=_cutoff).sort((a,b)=>(a.dateRaw||a.date).localeCompare(b.dateRaw||b.date));
-  const ctx=canvas.getContext('2d');const W=canvas.offsetWidth||320,H=160;
-  canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
-  ctx.scale(devicePixelRatio,devicePixelRatio);ctx.clearRect(0,0,W,H);
-  if(entries.length<2){ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='13px -apple-system';ctx.textAlign='center';ctx.fillText('Ajoutez au moins 2 semaines avec poids et date',W/2,H/2);return;}
-  const ws=entries.map(e=>parseDecimal(e.weight));
-  const mn=Math.min(...ws)-1,mx=Math.max(...ws)+1;
-  const p={l:38,r:12,t:14,b:26};const cW=W-p.l-p.r,cH=H-p.t-p.b;
-  const xf=i=>p.l+i/(entries.length-1)*cW,yf=w=>p.t+cH-(w-mn)/(mx-mn)*cH;
-  ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;
-  for(let i=0;i<=4;i++){const y=p.t+cH/4*i;ctx.beginPath();ctx.moveTo(p.l,y);ctx.lineTo(W-p.r,y);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.32)';ctx.font='10px -apple-system';ctx.textAlign='right';ctx.fillText(nf(mx-(mx-mn)/4*i,1),p.l-2,y+4);}
-  const firstDate=new Date(entries[0].dateRaw||entries[0].date);const lastDate=new Date(entries[entries.length-1].dateRaw||entries[entries.length-1].date);const totalMs=lastDate-firstDate;
-  if(totalMs>0){const firstMon=new Date(firstDate);const dOff=(8-firstMon.getDay())%7||7;firstMon.setDate(firstMon.getDate()+dOff);ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=1;ctx.setLineDash([3,4]);let d=new Date(firstMon);while(d<=lastDate){const x=p.l+(d-firstDate)/totalMs*cW;ctx.beginPath();ctx.moveTo(x,p.t);ctx.lineTo(x,H-p.b);ctx.stroke();d.setDate(d.getDate()+7);}ctx.setLineDash([]);}
-  const gr=ctx.createLinearGradient(0,p.t,0,H-p.b);gr.addColorStop(0,'rgba(48,209,88,.45)');gr.addColorStop(1,'rgba(48,209,88,0)');
-  ctx.beginPath();ctx.moveTo(xf(0),yf(ws[0]));entries.forEach((_,i)=>{if(i>0)ctx.lineTo(xf(i),yf(ws[i]))});
-  ctx.lineTo(xf(entries.length-1),H-p.b);ctx.lineTo(xf(0),H-p.b);ctx.closePath();ctx.fillStyle=gr;ctx.fill();
-  ctx.beginPath();ctx.moveTo(xf(0),yf(ws[0]));entries.forEach((_,i)=>{if(i>0)ctx.lineTo(xf(i),yf(ws[i]))});
-  ctx.strokeStyle='#30D158';ctx.lineWidth=2.5;ctx.stroke();
-  entries.forEach((e,i)=>{const x=xf(i),y=yf(ws[i]);ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fillStyle='#30D158';ctx.fill();ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='bold 9px -apple-system';ctx.textAlign='center';ctx.fillText(nf(ws[i],1),x,y-8);const d=e.dateRaw||e.date||'';const lbl=d.length===10?(d.slice(8,10)+'/'+d.slice(5,7)):d.slice(0,5);ctx.fillStyle='rgba(255,255,255,.38)';ctx.font='8px -apple-system';ctx.fillText(lbl,x,H-p.b+10);});
+  const cv=document.getElementById('hist-chart');if(!cv)return;
+  const cfg=CHART_CFG[_chartMetric]||CHART_CFG.poids;
+  const lbl=document.getElementById('hist-chart-label');if(lbl)lbl.textContent=cfg.label;
+  const now=new Date();
+  const cutoff=new Date(now.getFullYear(),now.getMonth()-_chartMonths,now.getDate());
+
+  function getE(field){
+    return S.history
+      .filter(w=>w[field]!==undefined&&w[field]!==''&&w[field]!==null&&(w.dateRaw||w.date)&&new Date(w.dateRaw||w.date)>=cutoff)
+      .sort((a,b)=>(a.dateRaw||a.date).localeCompare(b.dateRaw||b.date))
+      .map(w=>({v:parseDecimal(w[field]),d:w.dateRaw||w.date}));
+  }
+  function hexA(hex,a){
+    if(hex.startsWith('#')&&hex.length===7){
+      const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+      return`rgba(${r},${g},${b},${a})`;
+    }return hex;
+  }
+
+  const W=cv.offsetWidth||320,H=160,dpr=window.devicePixelRatio||1;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
+  const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+
+  const isCombo=!!cfg.combo;
+  const P={l:38,r:isCombo?42:12,t:isCombo?22:16,b:26};
+  const cW=W-P.l-P.r,cH=H-P.t-P.b;
+
+  function yPos(v,mn,mx){return P.t+cH-(v-mn)/((mx-mn)||1)*cH;}
+  function xPos(i,n){return n>1?P.l+i/(n-1)*cW:P.l+cW/2;}
+  function noData(){
+    ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='13px -apple-system';ctx.textAlign='center';
+    ctx.fillText('Pas assez de données',W/2,H/2);
+  }
+  function drawGridL(mn,mx,color){
+    for(let i=0;i<=4;i++){
+      const y=P.t+cH/4*i,val=mx-(mx-mn)/4*i;
+      ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;ctx.setLineDash([]);
+      ctx.beginPath();ctx.moveTo(P.l,y);ctx.lineTo(W-P.r,y);ctx.stroke();
+      ctx.font='10px -apple-system';ctx.textAlign='right';
+      ctx.fillStyle=color||'rgba(255,255,255,.32)';ctx.fillText(nf(val,1),P.l-2,y+4);
+    }
+  }
+  function drawGridR(mn,mx,color,unit){
+    for(let i=0;i<=4;i++){
+      const y=P.t+cH/4*i,val=mx-(mx-mn)/4*i;
+      ctx.font='10px -apple-system';ctx.textAlign='left';
+      ctx.fillStyle=color||'rgba(255,255,255,.32)';
+      ctx.fillText(nf(val,1)+(unit||''),W-P.r+3,y+4);
+    }
+  }
+  // 1 étiquette sur k pour éviter les chevauchements (la plus récente reste toujours affichée)
+  function every(n,gap){return n>1?Math.max(1,Math.ceil(gap/(cW/(n-1)))):1;}
+  // dates (optionnel) : axe X commun à 2 courbes, chaque point est placé selon SA date
+  function drawSingleCurve(entries,yf,color,dash,dates){
+    const n=entries.length;if(!n)return;
+    const slots=dates?dates.length:n,k=every(slots,20);
+    const xf=i=>dates?xPos(dates.indexOf(entries[i].d),slots):xPos(i,n);
+    if(!dash){
+      const gr=ctx.createLinearGradient(0,P.t,0,H-P.b);
+      gr.addColorStop(0,hexA(color,.3));gr.addColorStop(1,hexA(color,0));
+      ctx.beginPath();ctx.moveTo(xf(0),yf(entries[0].v));
+      entries.forEach((_,i)=>{if(i>0)ctx.lineTo(xf(i),yf(entries[i].v));});
+      ctx.lineTo(xf(n-1),H-P.b);ctx.lineTo(xf(0),H-P.b);ctx.closePath();
+      ctx.fillStyle=gr;ctx.fill();
+    }
+    ctx.beginPath();ctx.moveTo(xf(0),yf(entries[0].v));
+    entries.forEach((_,i)=>{if(i>0)ctx.lineTo(xf(i),yf(entries[i].v));});
+    ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.setLineDash(dash?[4,3]:[]);ctx.stroke();ctx.setLineDash([]);
+    entries.forEach((e,i)=>{
+      const x=xf(i),y=yf(e.v);
+      ctx.beginPath();ctx.arc(x,y,dash?3.5:4.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+      if(!dash&&(n-1-i)%k===0){ctx.fillStyle='rgba(255,255,255,.8)';ctx.font='bold 9px -apple-system';ctx.textAlign='center';ctx.fillText(nf(e.v,1),x,y-8);}
+    });
+  }
+  function dateLabels(entries){
+    const n=entries.length,k=every(n,24);
+    entries.forEach((e,i)=>{
+      if((n-1-i)%k)return;
+      const x=xPos(i,n),d=e.d||'';
+      const lbl=d.length===10?(d.slice(8,10)+'/'+d.slice(5,7)):d.slice(0,5);
+      ctx.fillStyle='rgba(255,255,255,.35)';ctx.font='8px -apple-system';ctx.textAlign='center';
+      ctx.fillText(lbl,x,H-P.b+10);
+    });
+  }
+  function legend2(c1,l1,c2,l2){
+    ctx.font='9px -apple-system';
+    ctx.fillStyle=c1;ctx.textAlign='left';ctx.fillText('— '+l1,P.l,P.t-6);
+    ctx.fillStyle=c2;ctx.textAlign='right';ctx.fillText('- - '+l2,W-P.r,P.t-6);
+  }
+
+  // ─── Combo dual-axis normalized (poids + graisse) ───
+  if(isCombo){
+    const e1=getE(cfg.fields[0]),e2=getE(cfg.fields[1]);
+    if(!e1.length&&!e2.length){noData();return;}
+    const vs1=e1.map(e=>e.v),vs2=e2.map(e=>e.v);
+    const mn1=vs1.length?Math.min(...vs1)-.5:0,mx1=vs1.length?Math.max(...vs1)+.5:10;
+    const mn2=vs2.length?Math.min(...vs2)-.5:0,mx2=vs2.length?Math.max(...vs2)+.5:10;
+    drawGridL(mn1,mx1,hexA(cfg.colors[0],.7));
+    if(e2.length)drawGridR(mn2,mx2,hexA(cfg.colors[1],.7),'%');
+    const yf1=v=>yPos(v,mn1,mx1),yf2=v=>yPos(v,mn2,mx2);
+    const dates=[...new Set([...e1,...e2].map(e=>e.d))].sort();
+    drawSingleCurve(e1,yf1,cfg.colors[0],false,dates);
+    drawSingleCurve(e2,yf2,cfg.colors[1],true,dates);
+    dateLabels(dates.map(d=>({d})));
+    legend2(cfg.colors[0],cfg.labels[0],cfg.colors[1],cfg.labels[1]);
+    return;
+  }
+
+  // ─── Dual same-axis (bras, cuisses, graisse+muscle) ───
+  if(cfg.fields){
+    const e1=getE(cfg.fields[0]),e2=getE(cfg.fields[1]);
+    if(!e1.length&&!e2.length){noData();return;}
+    const all=[...e1,...e2],vs=all.map(e=>e.v);
+    const mn=Math.min(...vs)-1,mx=Math.max(...vs)+1;
+    drawGridL(mn,mx,null);
+    const allDates=[...new Set(all.map(e=>e.d))].sort();
+    const xfByDate=d=>{const i=allDates.indexOf(d);return xPos(i,allDates.length);};
+    const yf=v=>yPos(v,mn,mx);
+    if(e1.length){
+      ctx.beginPath();ctx.moveTo(xfByDate(e1[0].d),yf(e1[0].v));
+      e1.forEach((e,i)=>{if(i>0)ctx.lineTo(xfByDate(e.d),yf(e.v));});
+      ctx.strokeStyle=cfg.color;ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.stroke();
+      e1.forEach(e=>{ctx.beginPath();ctx.arc(xfByDate(e.d),yf(e.v),4,0,Math.PI*2);ctx.fillStyle=cfg.color;ctx.fill();});
+    }
+    if(e2.length){
+      ctx.beginPath();ctx.moveTo(xfByDate(e2[0].d),yf(e2[0].v));
+      e2.forEach((e,i)=>{if(i>0)ctx.lineTo(xfByDate(e.d),yf(e.v));});
+      ctx.strokeStyle=cfg.color2;ctx.lineWidth=2.5;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
+      e2.forEach(e=>{ctx.beginPath();ctx.arc(xfByDate(e.d),yf(e.v),3.5,0,Math.PI*2);ctx.fillStyle=cfg.color2;ctx.fill();});
+    }
+    dateLabels(allDates.map(d=>({d})));
+    legend2(cfg.color,cfg.labels[0],cfg.color2,cfg.labels[1]);
+    return;
+  }
+
+  // ─── Métrique unique ───
+  const entries=getE(cfg.field);
+  if(entries.length<2){noData();return;}
+  const vs=entries.map(e=>e.v);
+  const mn=Math.min(...vs)-1,mx=Math.max(...vs)+1;
+  drawGridL(mn,mx,null);
+  const yf=v=>yPos(v,mn,mx);
+  drawSingleCurve(entries,yf,cfg.color,false);
+  dateLabels(entries);
+}
+
+// ─── HISTORY HELPERS ─────────────────────────────────────────────────────────
+function _histNavMonth(dir){
+  const[y,m]=_histYM.split('-').map(Number);
+  const d=new Date(y,m-1+dir,1);
+  _histYM=d.getFullYear()+'-'+(d.getMonth()<9?'0':'')+(d.getMonth()+1);
+  _histUpdateNavLabel();_histUpdateNavArrows();_histRenderWeekChips();
+}
+function _histUpdateNavLabel(){
+  const el=document.getElementById('hist-nav-name');if(!el)return;
+  const[y,m]=_histYM.split('-').map(Number);
+  el.textContent=MOIS[m-1]+' '+y;
+}
+function _histUpdateNavArrows(){
+  const nextBtn=document.getElementById('hist-nav-next');
+  if(!nextBtn)return;
+  const n=new Date();
+  const curYM=n.getFullYear()+'-'+(n.getMonth()<9?'0':'')+(n.getMonth()+1);
+  nextBtn.disabled=_histYM>=curYM;
+}
+function _histOpenPicker(){
+  _histPickerYear=parseInt(_histYM.split('-')[0]);
+  _histRenderPicker();
+  const ov=document.getElementById('hist-picker-ov');if(ov)ov.style.display='block';
+}
+function _histClosePicker(){
+  const ov=document.getElementById('hist-picker-ov');if(ov)ov.style.display='none';
+}
+function _histPickerYearStep(d){
+  const n=new Date();
+  const ny=_histPickerYear+d;
+  if(ny>n.getFullYear()||ny<2020)return;
+  _histPickerYear=ny;_histRenderPicker();
+}
+function _histRenderPicker(){
+  const yr=document.getElementById('hist-picker-yr-lbl');if(yr)yr.textContent=_histPickerYear;
+  const grid=document.getElementById('hist-picker-grid');if(!grid)return;
+  const hasData=new Set(S.history.map(w=>(w.dateRaw||w.date||'').substring(0,7)).filter(ym=>ym.length===7));
+  const now=new Date();
+  const curYM=now.getFullYear()+'-'+(now.getMonth()<9?'0':'')+(now.getMonth()+1);
+  grid.innerHTML=MOIS.map((name,mi)=>{
+    const ym=_histPickerYear+'-'+(mi<9?'0':'')+(mi+1);
+    const isCur=ym===_histYM,future=ym>curYM,hasD=hasData.has(ym);
+    const style=isCur?'background:rgba(48,209,88,.2);border:1.5px solid #30D158;color:#30D158;':
+      hasD?'background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;':
+      'background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.3);';
+    const click=future?'':('onclick="_histPickMonth(\''+ym+'\')"');
+    return`<button ${click} style="${style}${future?'opacity:.3;cursor:default;':'cursor:pointer;'}border-radius:10px;padding:7px 4px;font-size:12px;font-weight:600;font-family:inherit;width:100%">${['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Aoû','Sep','Oct','Nov','Déc'][mi]}</button>`;
+  }).join('');
+  const prevBtn=document.getElementById('hist-picker-prev');
+  const nextBtn=document.getElementById('hist-picker-next');
+  if(prevBtn)prevBtn.disabled=_histPickerYear<=2020;
+  if(nextBtn)nextBtn.disabled=_histPickerYear>=now.getFullYear();
+}
+function _histPickMonth(ym){
+  _histYM=ym;_histClosePicker();_histUpdateNavLabel();_histUpdateNavArrows();_histRenderWeekChips();
+}
+function _histRenderWeekChips(keepCard){
+  const container=document.getElementById('hist-week-chips');if(!container)return;
+  const weeks=S.history
+    .filter(w=>(w.dateRaw||w.date||'').startsWith(_histYM))
+    .sort((a,b)=>((b.dateRaw||b.date)||'').localeCompare((a.dateRaw||a.date)||''));
+  if(!weeks.length){
+    container.innerHTML=`<div style="color:rgba(255,255,255,.35);font-size:13px;padding:8px 2px">Aucune semaine ce mois — appuie sur ＋ Semaine</div>`;
+    const card=document.getElementById('hist-week-card');if(card&&!keepCard)card.innerHTML='';
+    return;
+  }
+  if(!keepCard&&(!_histSelDate||!weeks.find(w=>(w.dateRaw||w.date)===_histSelDate))){
+    _histSelDate=weeks[0].dateRaw||weeks[0].date||'';
+  }
+  container.innerHTML=weeks.map(w=>{
+    const d=w.dateRaw||w.date||'',isActive=d===_histSelDate;
+    const dateLbl=d.length===10?(d.slice(8,10)+'/'+d.slice(5,7)):d.slice(0,5);
+    const wtLbl=w.weight?(nf(parseDecimal(w.weight),1)+' kg'):'—';
+    const subLbl=w.waist?(w.waist+' cm'):(w.objective||'');
+    return`<div class="hist-week-chip${isActive?' active':''}" onclick="_histSelectWeek('${d}')">
+      <div class="hist-week-chip-date">${dateLbl}</div>
+      <div class="hist-week-chip-wt">${wtLbl}</div>
+      ${subLbl?`<div class="hist-week-chip-sub">${subLbl}</div>`:''}
+    </div>`;
+  }).join('');
+  if(!keepCard)_histRenderActiveCard();
+}
+function _histSelectWeek(d){
+  _histSelDate=d;_histRenderWeekChips();
+}
+function _histCardHeader(w){
+  const date=w.dateRaw?fmtDate(w.dateRaw):(w.date?fmtDate(w.date):'— date —');
+  return{title:'Semaine du '+date,sub:[w.objective,w.kcalOn&&(w.kcalOn+' kcal ON'),w.kcalOff&&(w.kcalOff+' kcal OFF')].filter(Boolean).join(' · ')};
+}
+function _histUpdateCardHeader(w){
+  const h=_histCardHeader(w);
+  const t=document.getElementById('hist-card-title');if(t)t.textContent=h.title;
+  const s=document.getElementById('hist-card-sub');if(s)s.textContent=h.sub;
+}
+function _histRenderActiveCard(){
+  const card=document.getElementById('hist-week-card');if(!card)return;
+  if(!_histSelDate){card.innerHTML='';return;}
+  const i=S.history.findIndex(w=>(w.dateRaw||w.date)===_histSelDate);
+  if(i<0){card.innerHTML='';return;}
+  const w=S.history[i];
+  const head=_histCardHeader(w);
+  card.innerHTML=`<div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px 10px;border-bottom:1px solid rgba(255,255,255,.07)">
+      <div>
+        <div id="hist-card-title" style="font-size:15px;font-weight:700">${head.title}</div>
+        <div id="hist-card-sub" style="font-size:12px;color:rgba(255,255,255,.45);margin-top:2px">${head.sub}</div>
+      </div>
+      <button onclick="confirmDelWeek(${i})" style="width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,69,58,.3);background:rgba(255,69,58,.1);color:#FF453A;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;flex-shrink:0">🗑</button>
+    </div>
+    <div style="padding:12px 13px 13px">${wkFields(i,w)}</div>
+  </div>`;
+  attachDecimalFix();
+}
+function _setChartMetric(m,btn){
+  _chartMetric=m;
+  document.querySelectorAll('.hist-metric-pill').forEach(b=>b.classList.remove('hm-poids','hm-taille','hm-hanche','hm-bras','hm-cuisse','hm-graisse','hm-muscle','hm-combo'));
+  const cm={poids:'hm-poids',taille:'hm-taille',hanche:'hm-hanche',bras:'hm-bras',cuisse:'hm-cuisse',graisse:'hm-graisse',muscle:'hm-muscle',poids_graisse:'hm-combo',graisse_muscle:'hm-combo'};
+  if(btn)btn.classList.add(cm[m]||'hm-poids');
+  requestAnimationFrame(drawChart);
+}
+function _setChartPeriod(n,btn){
+  _chartMonths=n;
+  document.querySelectorAll('.hist-period-pill').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  requestAnimationFrame(drawChart);
 }
 
 // ─── SETTINGS ────────────────────────────────────────────────────────────────
