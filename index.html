@@ -46,6 +46,19 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .nav-item.active{background:rgba(255,255,255,.14)}
 .nav-item:active{background:rgba(255,255,255,.08);transform:scale(.9)}
 
+/* ─── BOUTON ANNULER (↩︎) ─── */
+.undo-btn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:20px;width:44px;height:44px;padding:0;border-radius:22px;z-index:999;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;background:rgba(18,18,30,.65);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1);opacity:0;transform:scale(.8);visibility:hidden;pointer-events:none;transition:opacity .25s ease,transform .25s ease,visibility .25s}
+.undo-btn.show{opacity:1;transform:scale(1);visibility:visible;pointer-events:auto}
+.undo-btn.show:active{transform:scale(.9);background:rgba(255,255,255,.14)}
+.undo-btn svg{width:22px;height:22px}
+/* Le bouton ne doit rien recouvrir : « ← Retour » du Brouillon et carte des jauges collée en haut */
+.undo-btn.show~#tab-today .brouillon-banner{padding-right:58px}
+.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"]{right:70px!important}
+.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"] .gauges-row{padding:12px 2px}
+.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"] .gauge-ring,.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"] .gauge-ring svg{width:62px;height:62px}
+.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"] .gauge-sub{font-size:9px;white-space:nowrap}
+.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"] .gauge-name{font-size:9px;letter-spacing:0}
+
 /* ─── CARD ─── */
 .card{background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--bdr);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:10px}
 
@@ -468,6 +481,9 @@ table.tgt td:first-child{text-align:left;font-size:12px;color:var(--t2);padding-
     <span class="tab-title" id="chip-title">Aujourd'hui</span>
     <span class="tab-date" id="chip-date"></span>
   </div>
+  <button class="undo-btn" id="undo-btn" onclick="undoLast()" aria-label="Annuler la dernière action" title="Annuler">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+  </button>
   <div class="tab-content active" id="tab-today"></div>
   <div class="tab-content" id="tab-foods"></div>
   <div class="tab-content" id="tab-recettes"></div>
@@ -787,6 +803,85 @@ let driveFolderIdCache=null;
 let _brouillonOpen=false;
 let _compareMode=false,_compareSel=[],_cmpPairs=[],_cmpMonthNames=['',''];
 
+// ─── ANNULER (UNDO) ───────────────────────────────────────────────────────────
+const UNDO_MAX=20;
+let _undoStack=[];            // copies JSON de l'état ; dernier = état courant, premier = état de départ
+let _undoReady=false;         // false tant que le démarrage n'est pas terminé
+let _undoBusy=false;          // true pendant une restauration (évite de s'enregistrer soi-même)
+let _undoLastTs=0,_undoTypingEl=null; // champ en cours de frappe (null = rien à regrouper)
+
+function _undoSnap(){
+  return JSON.stringify({
+    foods:S.foods,history:S.history,settings:S.settings,photoMonths:S.photoMonths,
+    recettes:S.recettes,dayType:S.dayType,mealsOn:S.mealsOn,mealsOff:S.mealsOff,brouillon:S.brouillon
+  });
+}
+// Retire la dernière étape si elle ne change rien (on a retapé exactement l'ancienne valeur).
+// Jamais pendant la frappe : sinon le chiffre suivant écraserait l'action précédente.
+function _undoTrim(){
+  const n=_undoStack.length;
+  if(n>1&&_undoStack[n-1]===_undoStack[n-2])_undoStack.pop();
+}
+function _undoUpdateBtn(){
+  const b=document.getElementById('undo-btn');if(!b)return;
+  const n=_undoStack.length;
+  b.classList.toggle('show',n>2||(n===2&&_undoStack[0]!==_undoStack[1]));
+}
+// Repart de l'état actuel comme état de départ (démarrage, synchro Drive, réinitialisation)
+function _undoReset(){
+  _undoStack=[_undoSnap()];
+  _undoReady=true;_undoBusy=false;_undoLastTs=0;_undoTypingEl=null;
+  _undoUpdateBtn();
+}
+// Appelée par saveLocal() et saveBrouillon() APRÈS chaque modification
+function _undoRecord(){
+  if(!_undoReady||_undoBusy)return;
+  const snap=_undoSnap();
+  if(_undoStack.length&&_undoStack[_undoStack.length-1]===snap)return; // rien n'a changé
+  const now=Date.now();
+  const ev=window.event;
+  const el=ev&&ev.type==='input'?ev.target:null;
+  if(el&&el===_undoTypingEl&&now-_undoLastTs<2000&&_undoStack.length>1){
+    _undoStack[_undoStack.length-1]=snap;          // frappe continue dans le même champ = une seule action
+  }else{
+    _undoTrim();
+    _undoStack.push(snap);
+    if(_undoStack.length>UNDO_MAX+1)_undoStack.shift(); // 21e action : la plus ancienne est oubliée
+  }
+  _undoLastTs=now;_undoTypingEl=el;
+  _undoUpdateBtn();
+}
+function undoLast(){
+  _undoTrim();
+  if(_undoStack.length<2){_undoUpdateBtn();return;}
+  _undoBusy=true;
+  try{
+    const d=JSON.parse(_undoStack[_undoStack.length-2]);   // état précédent (parsé AVANT toute modification)
+    const tabEl=document.getElementById('tab-'+S.activeTab);
+    const scrollTop=tabEl?tabEl.scrollTop:0;
+    const opens=(S.activeTab==='today'&&typeof getOpenMeals==='function')?getOpenMeals():[];
+    S.foods=d.foods;S.history=d.history;S.settings=d.settings;S.photoMonths=d.photoMonths;
+    S.recettes=d.recettes;S.dayType=d.dayType;S.mealsOn=d.mealsOn;S.mealsOff=d.mealsOff;
+    S.brouillon=d.brouillon;
+    _undoStack.pop();                                      // retire l'état annulé
+    saveLocal();                                           // écrit en local + synchro Drive si connecté (n'enregistre pas : _undoBusy)
+    localStorage.setItem('fv_brouillon',JSON.stringify(S.brouillon));
+    renderTab(S.activeTab);
+    if(S.activeTab==='today'&&typeof restoreOpenMeals==='function')restoreOpenMeals(opens); // repas ouverts restent ouverts
+    const t2=document.getElementById('tab-'+S.activeTab);if(t2)t2.scrollTop=scrollTop;      // même position de scroll
+  }catch(e){console.warn('Undo:',e)}
+  _undoBusy=false;_undoLastTs=0;_undoTypingEl=null;
+  _undoUpdateBtn();
+}
+// Raccourci clavier Cmd+Z / Ctrl+Z (hors champs de saisie, qui gardent leur annulation native)
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&String(e.key).toLowerCase()==='z'){
+    const t=e.target;
+    if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
+    if(_undoStack.length>1){e.preventDefault();undoLast();}
+  }
+});
+
 // ─── UTILS ───────────────────────────────────────────────────────────────────
 function tds(){return new Date().toISOString().split('T')[0]}
 function fmtDate(s){
@@ -893,6 +988,7 @@ function saveLocal(){
   localStorage.setItem('fv_today',JSON.stringify({dayType:S.dayType,mealsOn:S.mealsOn,mealsOff:S.mealsOff}));
   localStorage.setItem('fv_lastSaved',String(Date.now()));
   schedSync();
+  _undoRecord();
 }
 function loadLocal(){
   S.foods=JSON.parse(localStorage.getItem('fv_foods')||'null')||dc(FD_DEFAULT);
@@ -1669,6 +1765,7 @@ function getBML(mealId,lineId){
 function saveBrouillon(){
   localStorage.setItem('fv_brouillon',JSON.stringify(S.brouillon));
   schedSync();
+  _undoRecord();
 }
 function openBrouillon(){_brouillonOpen=true;document.getElementById('tab-today').scrollTop=0;renderToday();}
 function closeBrouillon(){_brouillonOpen=false;document.getElementById('tab-today').scrollTop=0;renderToday();}
@@ -3497,7 +3594,7 @@ function saveAndSyncCoefs(){
   }
 }
 function exportData(){const blob=new Blob([JSON.stringify({foods:S.foods,history:S.history,settings:S.settings,mealsOn:S.mealsOn,mealsOff:S.mealsOff,photoMonths:S.photoMonths,recettes:S.recettes},null,2)],{type:'application/json'});const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(blob),download:`fitness_${S.todayDate}.json`});a.click();URL.revokeObjectURL(a.href)}
-function resetData(){showConfirm('Réinitialiser TOUTES les données ?',()=>{localStorage.clear();loadLocal();initPlanReference();renderTab(S.activeTab)})}
+function resetData(){showConfirm('Réinitialiser TOUTES les données ?',()=>{localStorage.clear();loadLocal();initPlanReference();_undoReset();renderTab(S.activeTab)})}
 
 async function updateCacheSizeDisplay(){
   const el=document.getElementById('cache-size-display');
@@ -3822,6 +3919,7 @@ async function driveLoad(){
       if(d.planRefOn)localStorage.setItem('fv_plan_reference_ON',JSON.stringify(d.planRefOn));
       if(d.planRefOff)localStorage.setItem('fv_plan_reference_OFF',JSON.stringify(d.planRefOff));
       saveLocalFromDrive(driveTs);
+      _undoReset();
       renderTab(S.activeTab);
       console.log(localEmpty?'Données restaurées depuis Google Drive (local vide)':driveHasMoreContent?'Données restaurées depuis Google Drive (contenu plus riche)':'Données restaurées depuis Google Drive (plus récentes)');
     }else{
@@ -3944,6 +4042,7 @@ async function syncAndVerify(){
   switchTab('today');
   attachDecimalFix();
   cleanOldPhotoCache();
+  _undoReset(); // état de départ : le bouton ↩︎ reste masqué tant que rien n'est modifié
 })();
 </script>
 </body>
