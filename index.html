@@ -51,6 +51,17 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .undo-btn.show{opacity:1;transform:scale(1);visibility:visible;pointer-events:auto}
 .undo-btn.show:active{transform:scale(.9);background:rgba(255,255,255,.14)}
 .undo-btn svg{width:22px;height:22px}
+
+/* ─── MESSAGE « ANNULER » (suppression d'un mois, 10 s) ─── */
+.undo-toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:998;height:52px;padding:0 8px 0 18px;border-radius:26px;overflow:hidden;display:flex;align-items:center;justify-content:space-between;background:rgba(18,18,30,.65);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 32px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.1);animation:undoToastIn .25s ease}
+.undo-toast-msg{font-size:15px;font-weight:600;color:#fff}
+.undo-toast-btn{height:36px;padding:0 16px;border-radius:18px;border:none;background:rgba(10,132,255,.2);color:var(--blue);font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.undo-toast-btn:active{transform:scale(.94);background:rgba(10,132,255,.32)}
+.undo-toast-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--blue);transform-origin:left;animation:undoToastBar linear forwards}
+/* Sur l'onglet Aliments, le bouton ＋ bleu est en bas à droite : le message passe au-dessus */
+#app:has(#tab-foods.active) .undo-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}
+@keyframes undoToastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes undoToastBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 /* Le bouton ne doit rien recouvrir : « ← Retour » du Brouillon et carte des jauges collée en haut */
 .undo-btn.show~#tab-today .brouillon-banner{padding-right:58px}
 .undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"]{right:70px!important}
@@ -872,6 +883,21 @@ function undoLast(){
   }catch(e){console.warn('Undo:',e)}
   _undoBusy=false;_undoLastTs=0;_undoTypingEl=null;
   _undoUpdateBtn();
+}
+// Retire un mois définitivement supprimé de TOUTES les étapes d'annulation :
+// ↩︎ ne doit jamais le faire revenir (il reviendrait sans photos ni notes).
+function _undoForgetMonth(k){
+  try{
+    const out=[];
+    _undoStack.forEach(s=>{
+      const d=JSON.parse(s);
+      d.photoMonths=(d.photoMonths||[]).filter(m=>m!==k);
+      const ns=JSON.stringify(d);
+      if(!out.length||out[out.length-1]!==ns)out.push(ns); // fusionne les étapes devenues identiques
+    });
+    _undoStack=out;
+    _undoUpdateBtn();
+  }catch(e){console.warn('Undo purge mois:',e)}
 }
 // Raccourci clavier Cmd+Z / Ctrl+Z (hors champs de saisie, qui gardent leur annulation native)
 document.addEventListener('keydown',e=>{
@@ -2722,7 +2748,7 @@ function renderHistory(){
     <button class="btn btn-sm${_compareMode?' btn-blue':''}" onclick="toggleCompareMode()">${_compareMode?'✕ Annuler':'⚖️ Comparer'}</button>
   </div>
   ${_compareMode?'<div id="compare-bar" style="margin-bottom:10px"></div>':''}`;
-  S.photoMonths.slice().sort((a,b)=>b.localeCompare(a)).forEach(k=>{photoHtml+=monthHtml(k,fmtFullDate(k));});
+  S.photoMonths.slice().sort((a,b)=>b.localeCompare(a)).filter(k=>!(_pendingMonthDel&&_pendingMonthDel.k===k)).forEach(k=>{photoHtml+=monthHtml(k,fmtFullDate(k));});
   photoHtml+=`<div style="margin-bottom:10px"><button class="btn btn-full" onclick="document.getElementById('modal-month').classList.add('open')">＋ Ajouter un mois</button></div><div class="scroll-end"></div>`;
 
   document.getElementById('tab-history').innerHTML=html+photoHtml;
@@ -2982,20 +3008,57 @@ function confirmAddMonth(){
   if(!S.photoMonths.includes(v)){S.photoMonths.push(v);S.photoMonths.sort();saveLocal();}
   closeModal('modal-month');renderHistory();
 }
+// ─── SUPPRESSION D'UN MOIS : 10 s POUR ANNULER ───────────────────────────────
+const MONTH_DEL_DELAY=10000;
+let _pendingMonthDel=null; // {k,timer} — état visuel uniquement, jamais sauvegardé
+
+function _rerenderHistoryKeepScroll(){
+  const t=document.getElementById('tab-history');const st=t?t.scrollTop:0;
+  renderHistory();
+  const t2=document.getElementById('tab-history');if(t2)t2.scrollTop=st;
+}
+function _hideMonthDelToast(){document.getElementById('month-del-toast')?.remove();}
+function _showMonthDelToast(){
+  _hideMonthDelToast();
+  const t=document.createElement('div');
+  t.className='undo-toast';t.id='month-del-toast';
+  t.innerHTML=`<span class="undo-toast-msg">Mois supprimé</span><button class="undo-toast-btn" onclick="_cancelMonthDel()">Annuler</button><div class="undo-toast-bar" style="animation-duration:${MONTH_DEL_DELAY}ms"></div>`;
+  document.getElementById('app').appendChild(t);
+}
 function confirmDelMonth(k){
-  showConfirm('Supprimer ce mois et toutes ses photos ?',async()=>{
-    const refs=getPhotoRefs();
-    for(let pi=0;pi<4;pi++){
-      const slotKey=`${k}_${pi}`;
-      if(refs[slotKey]){driveDeleteFile(refs[slotKey]);deletePhotoRef(slotKey);}
-      await dbDelete(`photo_${k}_${pi}`); // legacy local store
-    }
-    // Delete notes
-    const notes=JSON.parse(localStorage.getItem('fv_notes')||'{}');
-    delete notes[k];localStorage.setItem('fv_notes',JSON.stringify(notes));
-    S.photoMonths=S.photoMonths.filter(m=>m!==k);
-    saveLocal();renderHistory();
+  showConfirm('Supprimer ce mois et toutes ses photos ?',()=>{
+    if(_pendingMonthDel)_finalizeMonthDel();                 // un 2e mois : le 1er part pour de bon tout de suite
+    _pendingMonthDel={k,timer:setTimeout(_finalizeMonthDel,MONTH_DEL_DELAY)};
+    _showMonthDelToast();
+    _rerenderHistoryKeepScroll();                            // le mois disparaît de l'écran, rien n'est supprimé
   });
+}
+// « Annuler » dans le délai : le mois revient avec toutes ses photos et ses notes
+function _cancelMonthDel(){
+  if(!_pendingMonthDel)return;
+  clearTimeout(_pendingMonthDel.timer);
+  _pendingMonthDel=null;
+  _hideMonthDelToast();
+  if(S.activeTab==='history')_rerenderHistoryKeepScroll();
+}
+// Fin du délai (ou 2e suppression) : suppression réelle — mêmes opérations que l'ancien confirmDelMonth
+async function _finalizeMonthDel(){
+  const p=_pendingMonthDel;if(!p)return;
+  clearTimeout(p.timer);_pendingMonthDel=null;_hideMonthDelToast();
+  const k=p.k;
+  _undoForgetMonth(k); // AVANT la suppression : ↩︎ ne doit jamais ressusciter ce mois
+  S.photoMonths=S.photoMonths.filter(m=>m!==k); // tout de suite : le mois ne peut plus réapparaître
+  const refs=getPhotoRefs();
+  for(let pi=0;pi<4;pi++){
+    const slotKey=`${k}_${pi}`;
+    if(refs[slotKey]){driveDeleteFile(refs[slotKey]);deletePhotoRef(slotKey);}
+    await dbDelete(`photo_${k}_${pi}`); // legacy local store
+  }
+  // Delete notes
+  const notes=JSON.parse(localStorage.getItem('fv_notes')||'{}');
+  delete notes[k];localStorage.setItem('fv_notes',JSON.stringify(notes));
+  saveLocal();
+  // Pas de reconstruction ici : le mois est déjà masqué, et reconstruire l'onglet fermerait le clavier en pleine saisie
 }
 function initMonthSwipes(){
   document.querySelectorAll('.month-outer').forEach(outer=>{
