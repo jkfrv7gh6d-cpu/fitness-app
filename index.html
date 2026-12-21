@@ -836,7 +836,8 @@ function _undoTrim(){
 function _undoUpdateBtn(){
   const b=document.getElementById('undo-btn');if(!b)return;
   const n=_undoStack.length;
-  b.classList.toggle('show',n>2||(n===2&&_undoStack[0]!==_undoStack[1]));
+  // Aussi visible pendant les 10 s d'une suppression de mois : ↩︎ fait alors comme « Annuler »
+  b.classList.toggle('show',!!_pendingMonthDel||n>2||(n===2&&_undoStack[0]!==_undoStack[1]));
 }
 // Repart de l'état actuel comme état de départ (démarrage, synchro Drive, réinitialisation)
 function _undoReset(){
@@ -863,6 +864,7 @@ function _undoRecord(){
   _undoUpdateBtn();
 }
 function undoLast(){
+  if(_pendingMonthDel){_cancelMonthDel();return;} // message « Mois supprimé » affiché : ↩︎ = « Annuler »
   _undoTrim();
   if(_undoStack.length<2){_undoUpdateBtn();return;}
   _undoBusy=true;
@@ -904,7 +906,7 @@ document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&String(e.key).toLowerCase()==='z'){
     const t=e.target;
     if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
-    if(_undoStack.length>1){e.preventDefault();undoLast();}
+    if(_pendingMonthDel||_undoStack.length>1){e.preventDefault();undoLast();}
   }
 });
 
@@ -3005,6 +3007,7 @@ function initWeekSwipes(){
 function confirmAddMonth(){
   const v=document.getElementById('m-month').value;
   if(!v){alert('Choisissez une date');return;}
+  if(_pendingMonthDel&&_pendingMonthDel.k===v)_cancelMonthDel(); // rajouter le mois en attente = annuler sa suppression
   if(!S.photoMonths.includes(v)){S.photoMonths.push(v);S.photoMonths.sort();saveLocal();}
   closeModal('modal-month');renderHistory();
 }
@@ -3030,6 +3033,7 @@ function confirmDelMonth(k){
     if(_pendingMonthDel)_finalizeMonthDel();                 // un 2e mois : le 1er part pour de bon tout de suite
     _pendingMonthDel={k,timer:setTimeout(_finalizeMonthDel,MONTH_DEL_DELAY)};
     _showMonthDelToast();
+    _undoUpdateBtn();
     _rerenderHistoryKeepScroll();                            // le mois disparaît de l'écran, rien n'est supprimé
   });
 }
@@ -3039,6 +3043,7 @@ function _cancelMonthDel(){
   clearTimeout(_pendingMonthDel.timer);
   _pendingMonthDel=null;
   _hideMonthDelToast();
+  _undoUpdateBtn();
   if(S.activeTab==='history')_rerenderHistoryKeepScroll();
 }
 // Fin du délai (ou 2e suppression) : suppression réelle — mêmes opérations que l'ancien confirmDelMonth
