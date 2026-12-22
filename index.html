@@ -250,6 +250,17 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .recipe-custom-tag{font-size:12px;font-weight:600;color:var(--orange)}
 .recipe-custom-reset{height:30px;padding:0 12px;border-radius:15px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;flex-shrink:0}
 .recipe-custom-reset:active{transform:scale(.94)}
+.recipe-custom-row{flex-wrap:wrap}
+/* Variantes dans la liste « Ajouter une recette » */
+.fp-variant{margin-left:20px;border-left:2px solid rgba(255,159,10,.45)}
+.fp-variant .fp-name{font-size:14px}
+.fp-variant .fp-kcal{white-space:normal}
+/* Variantes dans la fiche recette */
+.recette-variant-row{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid rgba(255,255,255,.07)}
+.recette-variant-name{font-size:15px;font-weight:600;color:var(--orange);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.recette-variant-sub{font-size:11px;color:var(--t2);margin-top:2px}
+.recette-variant-btn{width:38px;height:38px;border-radius:19px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#fff;font-size:15px;cursor:pointer;flex-shrink:0;font-family:inherit}
+.recette-variant-btn:active{transform:scale(.92)}
 .recette-ctx-hint{background:rgba(10,132,255,.12);border:1px solid rgba(10,132,255,.3);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:13px;line-height:1.5;color:rgba(255,255,255,.85)}
 /* Fiche recette ouverte depuis un repas : seuls les ingrédients sont modifiables */
 .recette-detail-overlay.meal-mode .recette-photo-zone{pointer-events:none;opacity:.55}
@@ -596,8 +607,22 @@ table.tgt td:first-child{text-align:left;font-size:12px;color:var(--t2);padding-
     <div style="font-size:17px;font-weight:700;text-align:center;margin-bottom:6px">Enregistrer les ingrédients</div>
     <div style="font-size:13px;color:var(--t2);text-align:center;margin-bottom:16px;line-height:1.5">« Ce repas seulement » laisse la recette d'origine intacte.</div>
     <button class="btn btn-blue btn-full" style="min-height:48px;margin-bottom:9px" onclick="saveRecetteScope('meal')">Ce repas seulement</button>
-    <button class="btn btn-full" style="min-height:48px;margin-bottom:9px" onclick="saveRecetteScope('all')">La recette partout</button>
+    <button class="btn btn-full" id="recette-scope-all" style="min-height:48px;margin-bottom:9px" onclick="saveRecetteScope('all')">La recette partout</button>
     <button class="btn btn-full" style="min-height:44px;background:transparent;border-color:transparent;color:var(--t2)" onclick="closeModal('modal-recette-scope')">Annuler</button>
+  </div>
+</div>
+
+<!-- Nom d'une variante (créer / renommer) -->
+<div class="overlay" id="modal-variant" style="z-index:1600;align-items:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 70px)">
+  <div class="confirm-box" style="max-width:320px;margin-top:0">
+    <div class="confirm-msg" id="variant-modal-title">Garder comme variante</div>
+    <input id="variant-name-inp" type="text" maxlength="24" placeholder="ex. Jambon-fromage" autocomplete="off" autocorrect="off"
+      style="width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);border-radius:12px;color:var(--text);padding:11px 12px;font-size:16px;margin-bottom:14px"
+      onkeydown="if(event.key==='Enter')saveVariantModal()">
+    <div class="confirm-btns">
+      <button class="btn" onclick="closeModal('modal-variant')">Annuler</button>
+      <button class="btn btn-blue" onclick="saveVariantModal()">Enregistrer</button>
+    </div>
   </div>
 </div>
 
@@ -641,6 +666,7 @@ table.tgt td:first-child{text-align:left;font-size:12px;color:var(--t2);padding-
       <div id="recette-ing-list"></div>
       <div class="add-line-row" id="recette-add-line-row"></div>
     </div>
+    <div class="recette-ingredients-card" id="recette-variants" style="display:none"></div>
     <textarea id="recette-note" placeholder="Instructions, conseils, temps de cuisson, astuces…" rows="5" class="recette-note-textarea"></textarea>
   </div>
 </div>
@@ -1767,12 +1793,7 @@ function openRecipePicker(mealId){
       <button class="recette-filter-btn" data-cat="sucré" onclick="filterRecipePickerByCat('sucré')">🍬 Sucré</button>
     </div>
     <div id="rp-list" class="fp-list">
-      ${S.recettes.map(r=>`<div class="fp-item" onclick="addRecipeLineToMeal('${mealId}','${r.id}')" data-name="${r.name.toLowerCase()}" data-cat="${r.category||'salé'}">
-        <div style="flex:1;min-width:0">
-          <div class="fp-name">${r.name}</div>
-          <div class="fp-kcal">${n0(r.totalKcal)} kcal${(r.portions||1)>1?' · '+(r.portions)+' portions':''} · P${n0(r.totalProt)}g G${n0(r.totalGluc)}g L${n0(r.totalLip)}g</div>
-        </div>
-      </div>`).join('')}
+      ${recipePickerItemsHtml(mealId,'addRecipeLineToMeal')}
     </div>
   </div>`;
   ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
@@ -1794,12 +1815,12 @@ function filterRecipePickerByCat(cat){
   });
   filterRecipePicker(document.getElementById('rp-search')?.value||'');
 }
-function addRecipeLineToMeal(mealId,recipeId){
+function addRecipeLineToMeal(mealId,recipeId,variantId){
   document.getElementById('recipe-picker-ov')?.remove();
   const meals=S.dayType==='ON'?S.mealsOn:S.mealsOff;
   const meal=meals.find(m=>m.id===mealId);
   if(!meal)return;
-  meal.lines.push({id:'rl_'+Date.now(),type:'recipe',recipeId,portions:1,isTemp:true});
+  meal.lines.push(_newRecipeLine('rl_',recipeId,variantId));
   saveLocal();
   renderToday();
 }
@@ -1828,9 +1849,14 @@ function onRecipePortions(inp){
 // ─── RECETTE AJUSTÉE POUR UN REPAS ───────────────────────────────────────────
 // ctx = {m:mealId, l:lineId, b:true si Brouillon}
 function _ctxLine(ctx){return ctx&&ctx.b?getBML(ctx.m,ctx.l):getML(ctx.m,ctx.l);}
+function _escV(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function recipeCustomRowHtml(mealId,line,brouillon){
   if(!line.custom)return'';
-  return`<div class="recipe-custom-row"><span class="recipe-custom-tag">✎ Version modifiée pour ce repas</span><button class="recipe-custom-reset" onclick="resetRecipeLineCustom('${mealId}','${line.id}',${brouillon})">↺ Recette d'origine</button></div>`;
+  const r=S.recettes.find(x=>x.id===line.recipeId);
+  const v=r&&line.custom.variantId?(r.variants||[]).find(x=>x.id===line.custom.variantId):null;
+  const tag=v?`Variante : ${_escV(v.name)}`:'✎ Version modifiée pour ce repas';
+  const save=v?'':`<button class="recipe-custom-reset" onclick="openVariantSave('${mealId}','${line.id}',${brouillon})">💾 Variante</button>`;
+  return`<div class="recipe-custom-row"><span class="recipe-custom-tag">${tag}</span><span style="display:flex;gap:6px;flex-shrink:0">${save}<button class="recipe-custom-reset" onclick="resetRecipeLineCustom('${mealId}','${line.id}',${brouillon})">↺ Recette d'origine</button></span></div>`;
 }
 function resetRecipeLineCustom(mealId,lineId,brouillon){
   const{line}=brouillon?getBML(mealId,lineId):getML(mealId,lineId);
@@ -1838,6 +1864,111 @@ function resetRecipeLineCustom(mealId,lineId,brouillon){
   delete line.custom;
   if(brouillon)saveBrouillon();else saveLocal();
   const o=getOpenMeals();renderToday();restoreOpenMeals(o);
+}
+
+// ─── VARIANTES DE RECETTES ───────────────────────────────────────────────────
+let _variantCtx=null; // {mode:'new',m,l,b} (depuis une ligne) | {mode:'rename',rid,vid}
+function _findVariant(rid,vid){const r=S.recettes.find(x=>x.id===rid);return{r,v:r?(r.variants||[]).find(x=>x.id===vid)||null:null};}
+// Variante portée par la ligne d'un repas (null si aucune, ou si la variante a été supprimée)
+function _varianteDeLigne(ctx){const{line}=_ctxLine(ctx);return line?.custom?.variantId?_findVariant(line.recipeId,line.custom.variantId).v:null;}
+function _newRecipeLine(prefix,recipeId,variantId){
+  const line={id:prefix+Date.now(),type:'recipe',recipeId,portions:1,isTemp:true};
+  const{r,v}=_findVariant(recipeId,variantId);
+  if(v)line.custom={ingredients:dc(v.ingredients),portions:v.portions||(r&&r.portions)||1,variantId:v.id};
+  return line;
+}
+// Lignes de la liste « Ajouter une recette » : chaque recette, puis ses variantes en retrait (1 appui = ajout direct)
+function recipePickerItemsHtml(mealId,fn){
+  return S.recettes.map(r=>{
+    let h=`<div class="fp-item" onclick="${fn}('${mealId}','${r.id}')" data-name="${r.name.toLowerCase()}" data-cat="${r.category||'salé'}">
+        <div style="flex:1;min-width:0">
+          <div class="fp-name">${r.name}</div>
+          <div class="fp-kcal">${n0(r.totalKcal)} kcal${(r.portions||1)>1?' · '+(r.portions)+' portions':''} · P${n0(r.totalProt)}g G${n0(r.totalGluc)}g L${n0(r.totalLip)}g</div>
+        </div>
+      </div>`;
+    (r.variants||[]).forEach(v=>{
+      const t=_recipeLineTotals({recipeId:r.id,custom:{ingredients:v.ingredients}});
+      h+=`<div class="fp-item fp-variant" onclick="${fn}('${mealId}','${r.id}','${v.id}')" data-name="${(r.name+' '+v.name).toLowerCase().replace(/"/g,'')}" data-cat="${r.category||'salé'}">
+        <div style="flex:1;min-width:0">
+          <div class="fp-name">↳ ${_escV(v.name)}</div>
+          <div class="fp-kcal">${_escV(r.name)} · ${n0(t.k)} kcal · P${n0(t.p)}g G${n0(t.g)}g L${n0(t.l)}g</div>
+        </div>
+      </div>`;
+    });
+    return h;
+  }).join('');
+}
+// Variante remplacée : les lignes qui la portaient gardent leurs chiffres mais perdent son nom.
+// Renvoie true si le Brouillon a changé (il s'enregistre à part).
+function _detacherVariante(vid){
+  const detacher=repas=>{
+    let change=false;
+    (repas||[]).forEach(m=>m.lines.forEach(l=>{
+      if(l.custom&&l.custom.variantId===vid){delete l.custom.variantId;change=true;}
+    }));
+    return change;
+  };
+  detacher(S.mealsOn);detacher(S.mealsOff);
+  return detacher(S.brouillon&&S.brouillon.meals);
+}
+function _openVariantModal(title,val){
+  document.getElementById('variant-modal-title').textContent=title;
+  const inp=document.getElementById('variant-name-inp');inp.value=val;
+  document.getElementById('modal-variant').classList.add('open');
+  setTimeout(()=>{inp.focus();inp.select();},150);
+}
+function openVariantSave(mealId,lineId,brouillon){
+  _variantCtx={mode:'new',m:mealId,l:lineId,b:!!brouillon};
+  _openVariantModal('Garder comme variante','');
+}
+function openVariantRename(rid,vid){
+  const{v}=_findVariant(rid,vid);if(!v)return;
+  _variantCtx={mode:'rename',rid,vid};
+  _openVariantModal('Renommer la variante',v.name);
+}
+function saveVariantModal(){
+  const ctx=_variantCtx;if(!ctx)return;
+  const name=document.getElementById('variant-name-inp').value.trim().slice(0,24);
+  if(!name){alert('Donne un nom à la variante.');return;}
+  if(ctx.mode==='rename'){
+    const{r,v}=_findVariant(ctx.rid,ctx.vid);
+    if(!v){closeModal('modal-variant');return;}
+    if(r.variants.some(x=>x.id!==v.id&&x.name.toLowerCase()===name.toLowerCase())){alert('Une variante porte déjà ce nom.');return;}
+    v.name=name;saveLocal();closeModal('modal-variant');renderRecetteVariants();
+    return;
+  }
+  const{line}=_ctxLine(ctx);
+  const r=line?S.recettes.find(x=>x.id===line.recipeId):null;
+  if(!line||!r||!line.custom){closeModal('modal-variant');return;}
+  r.variants=r.variants||[];
+  let v=r.variants.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(v&&!confirm('Une variante « '+v.name+' » existe déjà. La remplacer ?'))return;
+  let brouillonChange=false;
+  if(v)brouillonChange=_detacherVariante(v.id); // remplacement
+  else{v={id:'v_'+Date.now()};r.variants.push(v);}
+  v.name=name;v.ingredients=dc(line.custom.ingredients);v.portions=_recipeLineBase(line,r);
+  line.custom.variantId=v.id; // la ligne qui vient d'être enregistrée, elle, porte la variante
+  saveLocal();if(ctx.b||brouillonChange)saveBrouillon();
+  closeModal('modal-variant');
+  const o=getOpenMeals();renderToday();restoreOpenMeals(o);
+}
+function deleteVariant(rid,vid){
+  const{r,v}=_findVariant(rid,vid);if(!v)return;
+  if(!confirm('Supprimer la variante « '+v.name+' » ?'))return; // confirm() natif : la fenêtre showConfirm passerait SOUS la fiche recette
+  r.variants=r.variants.filter(x=>x.id!==vid);
+  saveLocal();renderRecetteVariants();
+}
+// Section « Variantes » de la fiche recette (onglet Recettes uniquement ; masquée en mode repas / si aucune)
+function renderRecetteVariants(){
+  const box=document.getElementById('recette-variants');if(!box)return;
+  const r=(_recetteEdit&&!_recetteEdit.ctx&&_recetteEdit.id)?S.recettes.find(x=>x.id===_recetteEdit.id):null;
+  const vs=(r&&r.variants)||[];
+  if(!vs.length){box.style.display='none';box.innerHTML='';return;}
+  box.style.display='block';
+  box.innerHTML=`<div class="recette-ing-title">Variantes</div>`+vs.map(v=>{
+    const t=_recipeLineTotals({recipeId:r.id,custom:{ingredients:v.ingredients}});
+    return`<div class="recette-variant-row"><div style="flex:1;min-width:0"><div class="recette-variant-name">${_escV(v.name)}</div><div class="recette-variant-sub">${n0(t.k)} kcal · P${n0(t.p)}g G${n0(t.g)}g L${n0(t.l)}g</div></div><button class="recette-variant-btn" onclick="openVariantRename('${r.id}','${v.id}')">✎</button><button class="recette-variant-btn" onclick="deleteVariant('${r.id}','${v.id}')">🗑</button></div>`;
+  }).join('');
 }
 
 // ─── BROUILLON ────────────────────────────────────────────────────────────────
@@ -2026,23 +2157,18 @@ function openBrouillonRecipePicker(mealId){
       <button class="recette-filter-btn" data-cat="sucré" onclick="filterRecipePickerByCat('sucré')">🍬 Sucré</button>
     </div>
     <div id="rp-list" class="fp-list">
-      ${S.recettes.map(r=>`<div class="fp-item" onclick="addBrouillonRecipeLine('${mealId}','${r.id}')" data-name="${r.name.toLowerCase()}" data-cat="${r.category||'salé'}">
-        <div style="flex:1;min-width:0">
-          <div class="fp-name">${r.name}</div>
-          <div class="fp-kcal">${n0(r.totalKcal)} kcal${(r.portions||1)>1?' · '+(r.portions)+' portions':''} · P${n0(r.totalProt)}g G${n0(r.totalGluc)}g L${n0(r.totalLip)}g</div>
-        </div>
-      </div>`).join('')}
+      ${recipePickerItemsHtml(mealId,'addBrouillonRecipeLine')}
     </div>
   </div>`;
   ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
   document.body.appendChild(ov);
   setTimeout(()=>document.getElementById('rp-search')?.focus(),150);
 }
-function addBrouillonRecipeLine(mealId,recipeId){
+function addBrouillonRecipeLine(mealId,recipeId,variantId){
   document.getElementById('recipe-picker-ov')?.remove();
   if(!S.brouillon)return;
   const meal=S.brouillon.meals.find(m=>m.id===mealId);if(!meal)return;
-  meal.lines.push({id:'brl_'+Date.now(),type:'recipe',recipeId,portions:1,isTemp:true});
+  meal.lines.push(_newRecipeLine('brl_',recipeId,variantId));
   saveBrouillon();renderBrouillon();
 }
 function removeBrouillonRecipeLine(mealId,lineId){
@@ -2319,6 +2445,10 @@ function recalcRecettesAvecAliment(foodId){
     return change;
   };
   rafraichir(S.mealsOn);rafraichir(S.mealsOff); // enregistrés par saveLocal()
+  // Variantes : même rafraîchissement des chiffres mémorisés (utiles seulement si l'aliment est supprimé plus tard)
+  (S.recettes||[]).forEach(r=>(r.variants||[]).forEach(v=>(v.ingredients||[]).forEach(i=>{
+    if(i.foodId===foodId&&i.kcal!=null&&gf(i.foodId))Object.assign(i,cmFromGrams(i.foodId,i.grams));
+  })));
   if(S.brouillon&&rafraichir(S.brouillon.meals))localStorage.setItem('fv_brouillon',JSON.stringify(S.brouillon)); // pas couvert par saveLocal()
 }
 function saveFood(){
@@ -2481,10 +2611,14 @@ function fillRecetteDetailUI(){
   if(_hint){
     if(_mealMode){
       _hint.style.display='block';
-      _hint.textContent=(_recetteEdit.custom?'Version modifiée pour ce repas. ':'Tu modifies cette recette depuis un repas. ')+'Seuls les ingrédients se modifient ici ; en enregistrant, tu choisis : ce repas seulement ou la recette partout.';
+      const _var=_varianteDeLigne(_recetteEdit.ctx);
+      _hint.textContent=_var
+        ?'Variante « '+_var.name+' ». Seuls les ingrédients se modifient ici ; l\'enregistrement ne concerne que ce repas.'
+        :(_recetteEdit.custom?'Version modifiée pour ce repas. ':'Tu modifies cette recette depuis un repas. ')+'Seuls les ingrédients se modifient ici ; en enregistrant, tu choisis : ce repas seulement ou la recette partout.';
     }else _hint.style.display='none';
   }
   renderRecetteIngredients();
+  renderRecetteVariants();
 }
 function setRecettePhotoPreview(url,pending){
   const zone=document.getElementById('recette-photo-zone');
@@ -2720,6 +2854,8 @@ function deleteRecettePhoto(){
 function onSaveRecetteClick(){
   if(_recetteEdit&&_recetteEdit.ctx){
     document.activeElement?.blur?.(); // ferme le clavier iPhone, sinon il peut masquer la fenêtre de choix
+    // Depuis une ligne Variante : la recette d'origine ne doit pas pouvoir être écrasée
+    document.getElementById('recette-scope-all').style.display=_varianteDeLigne(_recetteEdit.ctx)?'none':'';
     document.getElementById('modal-recette-scope').classList.add('open');return;
   }
   saveRecette();
@@ -2736,6 +2872,7 @@ function _valeursIngredient(foodId,grams,connus){
   const q=grams/a.grams;
   return{kcal:a.kcal*q,prot:a.prot*q,gluc:a.gluc*q,lip:a.lip*q};
 }
+function _memesIngredients(a,b){return a.length===b.length&&a.every((o,k)=>o.foodId===b[k].foodId&&Math.abs((o.grams||0)-b[k].grams)<0.001);}
 // « Ce repas seulement » : la ligne reçoit sa propre liste d'ingrédients, la recette d'origine n'est PAS touchée
 function saveRecetteForMeal(){
   const ctx=_recetteEdit&&_recetteEdit.ctx;if(!ctx)return;
@@ -2745,8 +2882,10 @@ function saveRecetteForMeal(){
   const connus=[...(line.custom?.ingredients||[]),...(r?.ingredients||[])];
   const ings=_recetteEdit.ingredients.filter(i=>i.foodId&&i.grams>0).map(i=>({foodId:i.foodId,category:i.cat,grams:i.grams,..._valeursIngredient(i.foodId,i.grams,connus)}));
   if(!ings.length){alert('Ajoute au moins un ingrédient avec un grammage.');return;}
+  // Rien n'a changé : la ligne reste telle quelle (nom de variante compris)
+  if(line.custom?.ingredients&&_memesIngredients(line.custom.ingredients,ings)){closeRecetteDetail();return;}
   const base=_recipeLineBase(line,r); // déjà ajustée : on garde ses portions ; sinon celles de la recette aujourd'hui
-  const same=!!r&&base===(r.portions||1)&&r.ingredients.length===ings.length&&r.ingredients.every((o,k)=>o.foodId===ings[k].foodId&&Math.abs((o.grams||0)-ings[k].grams)<0.001);
+  const same=!!r&&base===(r.portions||1)&&_memesIngredients(r.ingredients,ings);
   if(same)delete line.custom;            // identique à la recette d'origine : pas de version ajustée
   else line.custom={ingredients:ings,portions:base};
   if(ctx.b)saveBrouillon();else saveLocal();
@@ -2760,10 +2899,15 @@ async function saveRecette(){
   const portions=parseDecimal(document.getElementById('recette-portions').value)||1;
   const category=document.getElementById('recette-cat').value||'salé';
   let tK=0,tP=0,tG=0,tL=0;
+  // Aliment supprimé : on garde ses derniers chiffres connus (ligne ajustée d'abord, puis recette), au prorata des grammes
+  const _anc=S.recettes.find(r=>r.id===_recetteEdit.id);
+  const _cl=_recetteEdit.ctx?_ctxLine(_recetteEdit.ctx):null;
+  const _connus=[...(_cl?.line?.custom?.ingredients||[]),...(_anc?.ingredients||[])];
   const ingredients=_recetteEdit.ingredients.filter(i=>i.foodId&&i.grams>0).map(i=>{
-    const f=gf(i.foodId);const mac=cmFromGrams(i.foodId,i.grams);
+    const f=gf(i.foodId);const mac=_valeursIngredient(i.foodId,i.grams,_connus);
     tK+=mac.kcal;tP+=mac.prot;tG+=mac.gluc;tL+=mac.lip;
-    return{foodId:i.foodId,foodName:f?.name||'',category:i.cat,grams:i.grams,kcal:mac.kcal,prot:mac.prot,gluc:mac.gluc,lip:mac.lip};
+    const foodName=f?.name||_connus.find(x=>x.foodId===i.foodId&&x.foodName)?.foodName||'';
+    return{foodId:i.foodId,foodName,category:i.cat,grams:i.grams,kcal:mac.kcal,prot:mac.prot,gluc:mac.gluc,lip:mac.lip};
   });
   if(_recetteEdit.photoLocal&&_recetteEdit._pendingLocalPhoto){
     const photoKey=_recetteEdit.id||('recipe_'+Date.now());
