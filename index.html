@@ -133,6 +133,24 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .dd-row input,.dd-row select{user-select:text;-webkit-user-select:text}
 .dd-handle{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--t2);touch-action:none;cursor:grab;flex-shrink:0}
 .dd-row.dd-drag{position:relative;z-index:5;background:rgba(10,132,255,.22);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+/* Poignée des lignes d'aliments et de recettes */
+.dd-handle-sm{width:26px;height:40px;flex:0 0 26px;font-size:18px}
+.food-line.dd-row{touch-action:auto;user-select:auto;-webkit-user-select:auto}   /* surtout PAS de user-select:none sur une ligne qui contient des champs de saisie (iOS bloquerait la frappe) */
+.food-line.dd-row .dd-handle{user-select:none;-webkit-user-select:none;touch-action:none}
+.food-line.dd-row.dd-drag{position:relative;z-index:5;background:rgba(10,132,255,.2);box-shadow:0 8px 24px rgba(0,0,0,.5);border-radius:14px}
+.food-line.dd-row .fl-top{grid-template-columns:26px 58px 1fr 26px}   /* une colonne de plus pour la poignée */
+/* Feuille « Repas » d'une journée */
+.dm-meals{flex-basis:100%;padding-left:42px}
+.dm-meals .dw-pill{width:100%}
+.mm-hdr{justify-content:flex-start}
+.mm-hdr b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mm-back{min-height:40px;padding:0 14px;border-radius:20px;border:none;background:rgba(255,255,255,.1);color:var(--t2);font-size:14px;font-weight:700;cursor:pointer;flex-shrink:0;font-family:inherit}
+.mm-nm{flex:1;min-width:0}
+.mm-nm .dw-in{padding:9px}
+.mm-nm .dw-mini{padding:2px 2px 0}
+#meal-del-toast{z-index:1700;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);max-width:398px;margin:0 auto}
+body:has(#meal-del-toast) #meal-manage .day-sheet-in{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
+.meals-empty{text-align:center;color:var(--t2);font-size:14px;line-height:1.5;padding:22px 16px}
 /* Messages de journée : au-dessus d'un autre message « Annuler » s'il y en a un */
 #app:has(#month-del-toast) #day-del-toast,#app:has(.undo-toast ~ #day-new-toast) #day-new-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 144px)}
 
@@ -949,7 +967,7 @@ function _undoUpdateBtn(){
   const b=document.getElementById('undo-btn');if(!b)return;
   const n=_undoStack.length;
   // Aussi visible pendant les 10 s d'une suppression de mois : ↩︎ fait alors comme « Annuler »
-  b.classList.toggle('show',!!_pendingDayDel||!!_pendingMonthDel||n>2||(n===2&&_undoStack[0]!==_undoStack[1]));
+  b.classList.toggle('show',!!_pendingMealDel||!!_pendingDayDel||!!_pendingMonthDel||n>2||(n===2&&_undoStack[0]!==_undoStack[1]));
 }
 // Repart de l'état actuel comme état de départ (démarrage, synchro Drive, réinitialisation)
 function _undoReset(){
@@ -970,14 +988,15 @@ function _undoRecord(){
   }else{
     _undoTrim();
     _undoStack.push(snap);
-    // une place de plus tant qu'une journée supprimée est annulable : « Annuler » ne doit rien faire oublier
-    if(_undoStack.length>UNDO_MAX+1+(_pendingDayDel?1:0))_undoStack.shift(); // 21e action : la plus ancienne est oubliée
+    if(_undoStack.length>_undoPlafond())_undoStack.shift(); // 21e action : la plus ancienne est oubliée
   }
   _undoLastTs=now;_undoTypingEl=el;
   _undoUpdateBtn();
 }
 function undoLast(){
-  if(_pendingDayDel){_cancelDayDel();return;}     // message « Journée supprimée » affiché : ↩︎ = « Annuler »
+  // message « Repas supprimé » ou « Journée supprimée » affiché : ↩︎ = « Annuler » (la suppression la plus récente)
+  if(_pendingMealDel&&(!_pendingDayDel||_pendingMealDel.n>_pendingDayDel.n)){_cancelMealDel();return;}
+  if(_pendingDayDel){_cancelDayDel();return;}
   if(_pendingMonthDel){_cancelMonthDel();return;} // message « Mois supprimé » affiché : ↩︎ = « Annuler »
   _undoTrim();
   if(_undoStack.length<2){_undoUpdateBtn();return;}
@@ -1001,26 +1020,29 @@ function undoLast(){
   _undoBusy=false;_undoLastTs=0;_undoTypingEl=null;
   _undoUpdateBtn();
 }
-// « Annuler » une suppression de journée ne doit laisser aucune trace dans ↩︎, même si d'autres actions ont suivi.
-// Les étapes prises depuis la suppression sont, en fin de pile, celles où la journée manque : on l'y remet.
-function _undoForgetDayDel(p){
+// « Annuler » une suppression (journée ou repas) ne doit laisser aucune trace dans ↩︎, même si d'autres actions ont suivi.
+// Les étapes prises depuis la suppression sont, en fin de pile, celles où l'élément manque : on l'y remet.
+function _undoEffacerTrace(present,remettre){
   try{
     const etats=_undoStack.map(s=>JSON.parse(s));
-    for(let i=etats.length-1;i>=0;i--){
-      const d=etats[i];
-      if(d.days.some(x=>x.id===p.day.id))break;          // étape d'avant la suppression
-      _remettreJour(d,p);
-      if(p.wasActive&&d.dayType===p.repli)d.dayType=p.day.id;
-    }
+    for(let i=etats.length-1;i>=0&&!present(etats[i]);i--)remettre(etats[i]);
     const out=etats.map(d=>JSON.stringify(d));
     out[out.length-1]=_undoSnap();                       // le sommet de la pile = toujours l'état actuel
     _undoStack=out.filter((s,i)=>!i||s!==out[i-1]);      // fusionne les étapes devenues identiques
     _undoLimiter();
     _undoLastTs=0;_undoTypingEl=null;
     _undoUpdateBtn();
-  }catch(e){console.warn('Undo journée:',e)}
+  }catch(e){console.warn('Undo suppression:',e)}
 }
-function _undoLimiter(){while(_undoStack.length>UNDO_MAX+1)_undoStack.shift();}
+function _undoForgetDayDel(p){
+  _undoEffacerTrace(d=>d.days.some(x=>x.id===p.day.id),d=>{_remettreJour(d,p);if(p.wasActive&&d.dayType===p.repli)d.dayType=p.day.id;});
+}
+function _undoForgetMealDel(p){
+  _undoEffacerTrace(d=>d.days.some(x=>x.id===p.dayId&&x.meals.some(m=>m.id===p.meal.id)),d=>_remettreRepas(d,p));
+}
+// une place de plus par suppression encore annulable : « Annuler » ne doit rien faire oublier
+function _undoPlafond(){return UNDO_MAX+1+(_pendingDayDel?1:0)+(_pendingMealDel?1:0);}
+function _undoLimiter(){while(_undoStack.length>_undoPlafond())_undoStack.shift();}
 // Retire un mois définitivement supprimé de TOUTES les étapes d'annulation :
 // ↩︎ ne doit jamais le faire revenir (il reviendrait sans photos ni notes).
 function _undoForgetMonth(k){
@@ -1041,7 +1063,7 @@ document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&String(e.key).toLowerCase()==='z'){
     const t=e.target;
     if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
-    if(_pendingDayDel||_pendingMonthDel||_undoStack.length>1){e.preventDefault();undoLast();}
+    if(_pendingMealDel||_pendingDayDel||_pendingMonthDel||_undoStack.length>1){e.preventDefault();undoLast();}
   }
 });
 
@@ -1653,6 +1675,7 @@ function renderToday(){
     </div>
   </div>`;
   html+='<div id="meals-slide-wrap">';
+  if(!meals.length)html+='<div class="meals-empty">Aucun repas — ajoute-en dans ⚙️ → Repas.</div>';
   meals.forEach(meal=>{
     html+=`<div class="card meal-card" id="meal-${meal.id}">
       <div class="meal-hdr" onclick="toggleMeal('${meal.id}')">
@@ -1675,8 +1698,9 @@ function renderToday(){
         const rNameEl=r
           ?`<button class="recipe-line-name-btn" onclick="openEditRecette('${line.recipeId}',{m:'${meal.id}',l:'${line.id}',b:false})">${rName}</button>`
           :`<span class="recipe-line-name">${rName}</span>`;
-        html+=`<div class="food-line recipe-line">
+        html+=`<div class="food-line recipe-line dd-row">
           <div class="fl-top">
+            <span class="dd-handle dd-handle-sm" aria-label="Déplacer">≡</span>
             <div class="fl-cat recipe-cat">🍳</div>
             ${rNameEl}
             <button class="fl-rm" onclick="removeRecipeLine('${meal.id}','${line.id}')">×</button>
@@ -1692,8 +1716,9 @@ function renderToday(){
         return;
       }
       const mac=line.foodId&&line.kcal?cm(line.foodId,line.kcal):null;
-      html+=`<div class="food-line">
+      html+=`<div class="food-line dd-row">
         <div class="fl-top">
+          <span class="dd-handle dd-handle-sm" aria-label="Déplacer">≡</span>
           <div class="fl-cat">${line.cat}</div>
           <button class="fl-sel-btn" onclick="openFoodPicker('${meal.id}','${line.id}','${line.cat}','${line.foodId||''}')">
             <span class="fl-sel-lbl" id="fl-lbl-${meal.id}-${line.id}">${S.foods.find(f=>f.id===line.foodId)?.name||'— Choisir —'}</span>
@@ -1717,6 +1742,7 @@ function renderToday(){
   html+='</div>';
   html+=`<div class="scroll-end"></div>`;
   document.getElementById('tab-today').innerHTML=html;
+  _brancherGlisserLignes(meals,false);
   _centerDayTab();
   attachDecimalFix();
   requestAnimationFrame(()=>window._remeasureTodaySticky?.());
@@ -1758,7 +1784,7 @@ function initSwipeDay(){
   if(!el)return;
   let x0=0,y0=0,active=false,dragging=false;
   el.addEventListener('touchstart',e=>{
-    if(e.target.closest('.food-outer,.fp-overlay,.brouillon-banner,.day-tabs-wrap'))return;
+    if(e.target.closest('.food-outer,.fp-overlay,.brouillon-banner,.day-tabs-wrap,.dd-handle'))return;
     x0=e.touches[0].clientX;y0=e.touches[0].clientY;
     active=true;dragging=false;
     const wrap=document.getElementById('meals-slide-wrap');
@@ -2182,29 +2208,56 @@ function _openVariantModal(title,val){
 // ─── JOURNÉES : glisser-déposer, nouvelle journée, gestion ────────────────────
 // Glisser une liste par sa poignée ≡. Aucun nœud n'est déplacé pendant le geste (on perdrait les événements) :
 // seulement des transform ; l'ordre est validé au relâchement, onDrop reçoit les anciens indices dans le nouvel ordre.
-function enableDragSort(box,onDrop){
+// opts (facultatif) : rowSel = sélecteur des lignes (enfants directs de box), scroller = conteneur à faire défiler près des bords.
+function enableDragSort(box,onDrop,opts){
+  opts=opts||{};const rowSel=opts.rowSel||'.dd-row',scroller=opts.scroller||null;
   box.querySelectorAll('.dd-handle').forEach(h=>{
     h.addEventListener('pointerdown',e=>{
       e.preventDefault();
-      const rows=[...box.querySelectorAll('.dd-row')],row=h.closest('.dd-row'),from=rows.indexOf(row);
-      const rects=rows.map(r=>r.getBoundingClientRect()),startY=e.clientY;
-      let to=from;
+      const rows=[...box.querySelectorAll(':scope > '+rowSel)],row=h.closest(rowSel),from=rows.indexOf(row);
+      if(from<0)return;
+      const sc0=scroller?scroller.scrollTop:0;
+      const tops=rows.map(r=>r.getBoundingClientRect().top+sc0),hs=rows.map(r=>r.getBoundingClientRect().height);
+      const gap=parseFloat(getComputedStyle(row).marginBottom)||0;   // marge de la ligne saisie (les recettes en ont une, pas les aliments)
+      let pointerY=e.clientY,to=from,raf=0,done=false;
+      const startY=pointerY;
       row.classList.add('dd-drag');rows.forEach(r=>{if(r!==row)r.style.transition='transform .15s ease';});
-      const move=ev=>{
-        const dy=ev.clientY-startY;
+      const update=()=>{
+        const dy=(pointerY-startY)+((scroller?scroller.scrollTop:0)-sc0);
         row.style.transform=`translateY(${dy}px) scale(1.02)`;
-        const cy=rects[from].top+rects[from].height/2+dy;
-        to=rects.filter((r,i)=>i!==from&&r.top+r.height/2<cy).length;      // rang visé parmi les autres lignes
-        let p=0;
-        rows.forEach((r,i)=>{if(i===from)return;const ni=p<to?p:p+1;p++;r.style.transform=`translateY(${rects[ni].top-rects[i].top}px)`;});
+        const cy=tops[from]+hs[from]/2+dy;
+        to=rows.filter((r,i)=>i!==from&&tops[i]+hs[i]/2<cy).length;
+        rows.forEach((r,i)=>{
+          if(i===from)return;
+          let s=0;
+          if(from<to&&i>from&&i<=to)s=-(hs[from]+gap);        // le repas dépasse vers le bas : ceux d'en dessous remontent
+          if(from>to&&i>=to&&i<from)s=hs[from]+gap;           // vers le haut : ceux d'au-dessus descendent
+          r.style.transform=s?`translateY(${s}px)`:'';
+        });
       };
-      const up=()=>{
+      const loop=()=>{
+        if(done)return;
+        if(scroller){
+          const b=scroller.getBoundingClientRect(),edge=70;
+          // seulement si le doigt est allé VERS ce bord : toucher une poignée déjà près du bord ne fait rien défiler
+          if(pointerY<b.top+edge&&pointerY<startY-8)scroller.scrollTop-=Math.ceil((b.top+edge-pointerY)/6);
+          else if(pointerY>b.bottom-edge&&pointerY>startY+8)scroller.scrollTop+=Math.ceil((pointerY-(b.bottom-edge))/6);
+          update();
+        }
+        raf=requestAnimationFrame(loop);
+      };
+      // un autre doigt posé sur l'écran ne doit ni déplacer la ligne ni la lâcher
+      const move=ev=>{if(ev.pointerId!==e.pointerId)return;pointerY=ev.clientY;update();};
+      const up=ev=>{
+        if(ev.pointerId!==e.pointerId)return;
+        done=true;cancelAnimationFrame(raf);
         document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
         rows.forEach(r=>{r.style.transform='';r.style.transition='';});row.classList.remove('dd-drag');
-        const order=rows.map((_,i)=>i).filter(i=>i!==from);order.splice(to,0,from);   // nouvel ordre = indices d'origine
-        if(to!==from)onDrop(order);
+        const order=rows.map((_,i)=>i).filter(i=>i!==from);order.splice(to,0,from);
+        if(to!==from&&row.isConnected)onDrop(order);          // liste re-rendue entre-temps : ordre périmé, ignoré
       };
       document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+      update();loop();
     });
   });
 }
@@ -2219,12 +2272,23 @@ function _fillDaySheet(id,titre,corps){
   if(box)box.innerHTML=`<div class="day-sheet-hdr"><b>${titre}</b><button class="day-sheet-x" onclick="closeDaySheet('${id}')" aria-label="Fermer">✕</button></div>${corps}`;
 }
 function closeDaySheet(id){document.getElementById(id)?.remove();if(id==='day-wizard')_dw=null;}
-function _rafraichirAujourdhui(){if(S.activeTab==='today'){const o=getOpenMeals();renderToday();restoreOpenMeals(o);}}
+// Re-rend Aujourd'hui (ou le Brouillon) sans perdre les repas ouverts ni la position de défilement
+function _rafraichirAujourdhui(){
+  if(S.activeTab!=='today')return;
+  const t=document.getElementById('tab-today'),sc=t?t.scrollTop:0,o=getOpenMeals();
+  renderToday();restoreOpenMeals(o);
+  if(t)t.scrollTop=sc;
+}
 function _dayNameTaken(nom,sauf){const k=nom.trim().toLowerCase();return S.days.some(d=>d!==sauf&&d.name.trim().toLowerCase()===k);}
 
 // ── Assistant « Nouvelle journée » (2 étapes) ──
 const MEAL_TYPES=[['Petit-déjeuner','🌅'],['Déjeuner','🍽️'],['Collation','🍫'],['Pré-workout','⚡'],['Post-workout','🔁'],['Dîner','🌙']];
 let _dw=null;
+// Boutons des 6 types + « Repas personnalisé » : communs à l'assistant (pref 'dw') et à la feuille des repas (pref 'mm')
+function _mealAddHtml(pref,saisie){
+  return`<div class="dw-pills">${MEAL_TYPES.map(([n,i],k)=>`<button class="dw-pill" onclick="_${pref}AddType(${k})">${i} ${n}</button>`).join('')}</div>
+    <div class="dw-custom"><input id="${pref}-custom" class="dw-in" type="text" maxlength="22" autocomplete="off" placeholder="Repas personnalisé (ex. Resto)" value="${_escV(saisie)}" oninput="_${pref}.custom=this.value" onkeydown="if(event.key==='Enter')_${pref}AddCustom()"><button class="dw-sm" onclick="_${pref}AddCustom()" aria-label="Ajouter ce repas">＋</button></div>`;
+}
 function openDayWizard(){
   _dw={step:1,name:'',from:'blank',refId:dayRef(S.dayType).id,newRef:false,nrName:'',nrKcal:'',meals:[],
     mealsFrom:'blank',kept:{},custom:''};   // mealsFrom/kept : liste de repas propre à chaque point de départ
@@ -2283,13 +2347,12 @@ function _drawDayWizard(){
   }
   _fillDaySheet('day-wizard','Les repas — 2/2',etapes+`
     <div class="dw-mini">Choisis les repas. Un même repas peut être ajouté deux fois. Attrape ≡ pour réordonner. Les aliments se remplissent ensuite dans Aujourd’hui.</div>
-    <div class="dw-pills">${MEAL_TYPES.map(([n,i],k)=>`<button class="dw-pill" onclick="_dwAddType(${k})">${i} ${n}</button>`).join('')}</div>
-    <div class="dw-custom"><input id="dw-custom" class="dw-in" type="text" maxlength="22" autocomplete="off" placeholder="Repas personnalisé (ex. Resto)" value="${_escV(w.custom)}" oninput="_dw.custom=this.value" onkeydown="if(event.key==='Enter')_dwAddCustom()"><button class="dw-sm" onclick="_dwAddCustom()" aria-label="Ajouter ce repas">＋</button></div>
+    ${_mealAddHtml('dw',w.custom)}
     <div id="dw-list">${w.meals.length?w.meals.map((m,i)=>{const n=m.lines.filter(l=>l.type==='recipe'||l.foodId).length;
       return`<div class="dd-row dw-row" data-i="${i}"><span class="dd-handle" aria-label="Déplacer">≡</span><span>${_escV(m.icon||'')}</span><span class="dw-nm">${_escV(m.name)}${n?` <span class="dw-mini">· ${n} aliment${n>1?'s':''}</span>`:''}</span><button class="dw-sm red" onclick="_dwDelMeal(${i})" aria-label="Retirer">✕</button></div>`;}).join(''):'<div class="dw-mini">Aucun repas choisi.</div>'}</div>
     <button class="dw-btn" onclick="_dwCreate()"${w.meals.length?'':' disabled'}>✅ Créer la journée</button>
     <button class="dw-btn ghost" onclick="_dw.step=1;_drawDayWizard()">Retour</button>`);
-  enableDragSort(document.getElementById('dw-list'),order=>{_dw.meals=order.map(i=>_dw.meals[i]);_drawDayWizard();});
+  enableDragSort(document.getElementById('dw-list'),order=>{_dw.meals=order.map(i=>_dw.meals[i]);_drawDayWizard();},{scroller:document.getElementById('day-wizard')});
 }
 function _dwCreate(){
   const w=_dw;if(!w||!w.meals.length||!_dwStep1Ok())return;
@@ -2327,13 +2390,14 @@ function _drawDayManage(){
       <input class="dw-in dm-name" type="text" maxlength="20" autocomplete="off" aria-label="Nom de la journée" value="${_escV(d.name)}" onchange="_dmRename('${d.id}',this)">
       <button class="dw-sm red" onclick="_dmDelete('${d.id}')" aria-label="Supprimer la journée"${S.days.length<2?' disabled':''}>🗑</button>
       <div class="dm-cal"><span class="dw-mini">Calories :</span><select class="dw-in" aria-label="Référence de calories" onchange="_dmSetRef('${d.id}',this.value)">${calRefs().map(r=>`<option value="${r.id}"${r.id===d.calRefId?' selected':''}>${_escV(r.name)} · ${n0(r.kcal)} kcal</option>`).join('')}</select></div>
+      <div class="dm-meals"><button class="dw-pill" onclick="openMealManage('${d.id}')">🍽 Repas (${d.meals.length})</button></div>
     </div>`).join('')}</div>
     <button class="dw-btn" onclick="closeDaySheet('day-manage');openDayWizard()">＋ Nouvelle journée</button>`);
   enableDragSort(document.getElementById('dm-list'),order=>{
     document.activeElement?.blur?.();                 // un nom en cours de saisie est validé avant le re-rendu
     S.days=order.map(i=>S.days[i]);
     saveLocal();_rafraichirAujourdhui();_drawDayManage();
-  });
+  },{scroller:document.getElementById('day-manage')});
 }
 function _dmRename(id,inp){
   const d=S.days.find(x=>x.id===id);if(!d)return;
@@ -2350,9 +2414,97 @@ function _dmSetRef(id,refId){
   saveLocal();_rafraichirAujourdhui();
 }
 
+// ── Repas d'une journée (⚙️ → Repas) : un repas n'est repéré que par son id, deux peuvent porter le même nom ──
+let _mm=null; // {dayId,custom}
+function _nbAliments(m){return m.lines.filter(l=>l.type==='recipe'||l.foodId||l.kcal>0).length;}
+function _mmDay(){return _mm&&S.days.find(d=>d.id===_mm.dayId);}
+function openMealManage(dayId){_mm={dayId,custom:''};_openDaySheet('meal-manage');_drawMealManage();}
+function closeMealManage(){closeDaySheet('meal-manage');_mm=null;_drawDayManage();}
+function _drawMealManage(){
+  const ov=document.getElementById('meal-manage');if(!ov||!_mm)return;
+  const d=_mmDay();if(!d){closeMealManage();return;}
+  const box=ov.querySelector('.day-sheet-in'),sc=ov.scrollTop;
+  box.innerHTML=`<div class="day-sheet-hdr mm-hdr"><button class="mm-back" onclick="closeMealManage()">← Retour</button><b>Repas — ${_escV(d.name)}</b></div>
+    <div class="dw-mini" style="margin:6px 0 14px">Attrape ≡ pour réordonner.</div>
+    <div id="mm-list">${d.meals.length?d.meals.map((m,i)=>{const n=_nbAliments(m);
+      return`<div class="dd-row dw-row" data-i="${i}"><span class="dd-handle" aria-label="Déplacer">≡</span><span>${_escV(m.icon||'')}</span><div class="mm-nm"><input class="dw-in" type="text" maxlength="22" autocomplete="off" aria-label="Nom du repas" value="${_escV(m.name)}" onchange="_mmRename('${m.id}',this)"><div class="dw-mini">${n?n+' aliment'+(n>1?'s':''):'Aucun aliment'}</div></div><button class="dw-sm red" onclick="_mmDelete('${m.id}')" aria-label="Supprimer ce repas">✕</button></div>`;}).join(''):'<div class="dw-mini">Aucun repas.</div>'}</div>
+    ${_mealAddHtml('mm',_mm.custom)}`;
+  ov.scrollTop=sc;
+  enableDragSort(box.querySelector('#mm-list'),order=>{
+    document.activeElement?.blur?.();                 // un nom en cours de saisie est validé avant le re-rendu
+    const j=_mmDay();if(!j)return;
+    j.meals=order.map(i=>j.meals[i]);
+    saveLocal();_rafraichirAujourdhui();_drawMealManage();
+  },{scroller:ov});
+}
+function _mmAdd(name,icon){
+  const d=_mmDay();if(!d)return;
+  d.meals.push({id:'m'+Date.now()+'_'+Math.floor(Math.random()*1e6),name,icon,lines:[]});
+  saveLocal();_rafraichirAujourdhui();_drawMealManage();
+}
+function _mmAddType(k){const[name,icon]=MEAL_TYPES[k];_mmAdd(name,icon);}
+function _mmAddCustom(){
+  const name=_mm.custom.trim().slice(0,22);if(!name)return;
+  _mm.custom='';_mmAdd(name,'🍴');
+}
+// Pas de re-rendu de la feuille ici : le renommage part souvent du toucher d'un autre bouton, qui serait remplacé avant son clic
+function _mmRename(mealId,inp){
+  const m=_mmDay()?.meals.find(x=>x.id===mealId);if(!m)return;
+  const n=inp.value.trim().slice(0,22);
+  if(!n){alert('Le nom ne peut pas être vide.');inp.value=m.name;return;}
+  inp.value=n;
+  if(n===m.name)return;
+  m.name=n;
+  saveLocal();_rafraichirAujourdhui();
+}
+
+// ── Suppression d'un repas : immédiate, avec 10 s pour « Annuler » ──
+let _pendingMealDel=null; // {dayId,meal,idx,n,timer}
+// Remet le repas à son rang dans SA journée (S ou une étape d'annulation)
+function _remettreRepas(etat,p){
+  const d=etat.days.find(x=>x.id===p.dayId);
+  if(d&&!d.meals.some(m=>m.id===p.meal.id))d.meals.splice(Math.min(p.idx,d.meals.length),0,dc(p.meal));
+}
+function _hideMealDelToast(){document.getElementById('meal-del-toast')?.remove();}
+function _showMealDelToast(){
+  _hideMealDelToast();
+  const t=document.createElement('div');
+  t.className='undo-toast';t.id='meal-del-toast';
+  t.innerHTML=`<span class="undo-toast-msg">Repas supprimé</span><button class="undo-toast-btn" onclick="_cancelMealDel()">Annuler</button><div class="undo-toast-bar" style="animation-duration:${DAY_DEL_DELAY}ms"></div>`;
+  document.body.appendChild(t);                        // hors de #app : reste visible au-dessus de la feuille ouverte
+}
+function _endMealDel(){_pendingMealDel=null;_hideMealDelToast();_undoLimiter();_undoUpdateBtn();}
+function _mmDelete(mealId){
+  const d=_mmDay();if(!d)return;
+  const idx=d.meals.findIndex(m=>m.id===mealId);if(idx<0)return;
+  const meal=d.meals[idx],n=_nbAliments(meal);
+  if(n&&!confirm('Supprimer « '+meal.name+' » et '+(n>1?'ses '+n+' aliments':'son aliment')+' ? Tu auras 10 secondes pour annuler.'))return;
+  if(_pendingMealDel)clearTimeout(_pendingMealDel.timer);        // 2e suppression : la 1re devient définitive
+  d.meals.splice(idx,1);
+  _pendingMealDel={dayId:d.id,meal,idx,n:++_delSeq,timer:setTimeout(_endMealDel,DAY_DEL_DELAY)};
+  saveLocal();
+  _rafraichirAujourdhui();_drawMealManage();
+  _showMealDelToast();
+  _undoUpdateBtn();
+}
+function _cancelMealDel(){
+  const p=_pendingMealDel;if(!p)return;
+  clearTimeout(p.timer);_pendingMealDel=null;_hideMealDelToast();
+  const d=S.days.find(x=>x.id===p.dayId);                        // journée disparue : ne rien faire
+  if(d&&!d.meals.some(m=>m.id===p.meal.id)){
+    _remettreRepas(S,p);
+    _undoBusy=true;                                              // pas de nouvelle étape : la pile est corrigée juste après
+    try{saveLocal();}finally{_undoBusy=false;}
+    _undoForgetMealDel(p);
+  }
+  _undoUpdateBtn();
+  _rafraichirAujourdhui();_drawMealManage();_drawDayManage();
+}
+
 // ── Suppression d'une journée : immédiate, avec 10 s pour « Annuler » ──
 const DAY_DEL_DELAY=10000;
-let _pendingDayDel=null; // {day,idx,wasActive,repli,ref,refIdx,brouillonAvant,timer}
+let _delSeq=0;          // ordre des suppressions en attente : ↩︎ annule la plus récente
+let _pendingDayDel=null; // {day,idx,wasActive,repli,ref,refIdx,brouillonAvant,n,timer}
 const CHAMPS_BASE=['baseName','baseCalRefId','baseKcal']; // repères que le Brouillon garde sur sa journée de base
 // Remet la journée dans un état (S ou une étape d'annulation), avec sa référence et les repères du Brouillon
 function _remettreJour(etat,p){
@@ -2386,7 +2538,7 @@ function _dmDelete(id){
   const refIdx=calRefs().findIndex(r=>r.id===day.calRefId);
   S.days.splice(idx,1);
   if(wasActive)S.dayType=S.days[Math.min(idx,S.days.length-1)].id;
-  _pendingDayDel={day,idx,wasActive,repli:S.dayType,ref:calRefs()[refIdx],refIdx,brouillonAvant,timer:setTimeout(_endDayDel,DAY_DEL_DELAY)};
+  _pendingDayDel={day,idx,wasActive,repli:S.dayType,ref:calRefs()[refIdx],refIdx,brouillonAvant,n:++_delSeq,timer:setTimeout(_endDayDel,DAY_DEL_DELAY)};
   saveLocal();
   closeDaySheet('day-manage');
   _rafraichirAujourdhui();
@@ -2676,8 +2828,9 @@ function renderBrouillon(){
         const rNameElB=r
           ?`<button class="recipe-line-name-btn" onclick="openEditRecette('${line.recipeId}',{m:'${meal.id}',l:'${line.id}',b:true})">${rName}</button>`
           :`<span class="recipe-line-name">${rName}</span>`;
-        html+=`<div class="food-line recipe-line">
+        html+=`<div class="food-line recipe-line dd-row">
           <div class="fl-top">
+            <span class="dd-handle dd-handle-sm" aria-label="Déplacer">≡</span>
             <div class="fl-cat recipe-cat">🍳</div>
             ${rNameElB}
             <button class="fl-rm" onclick="removeBrouillonRecipeLine('${meal.id}','${line.id}')">×</button>
@@ -2694,8 +2847,9 @@ function renderBrouillon(){
       }
       const mac=line.foodId&&line.kcal?cm(line.foodId,line.kcal):null;
       const food=S.foods.find(f=>f.id===line.foodId);
-      html+=`<div class="food-line">
+      html+=`<div class="food-line dd-row">
         <div class="fl-top">
+          <span class="dd-handle dd-handle-sm" aria-label="Déplacer">≡</span>
           <div class="fl-cat">${line.cat}</div>
           <button class="fl-sel-btn" onclick="openBrouillonFoodPicker('${meal.id}','${line.id}','${line.cat}','${line.foodId||''}')">
             <span class="fl-sel-lbl" id="fl-lbl-${meal.id}-${line.id}">${food?food.name:'— Choisir —'}</span>
@@ -2718,6 +2872,7 @@ function renderBrouillon(){
   document.getElementById('tab-today').innerHTML=html;
   attachDecimalFix();
   _open.forEach(id=>{const el=document.getElementById('meal-'+id);if(el)el.classList.add('open');});
+  _brancherGlisserLignes(meals,true);
   requestAnimationFrame(()=>window._remeasureTodaySticky?.());
 }
 function onKC(inp){
@@ -2763,6 +2918,21 @@ function removeLine(mealId,lineId){
 }
 function getOpenMeals(){return[...document.querySelectorAll('.meal-card.open')].map(el=>el.id.replace('meal-',''))}
 function restoreOpenMeals(ids){ids.forEach(id=>document.getElementById('meal-'+id)?.classList.add('open'))}
+// Glisser les lignes d'un repas (Aujourd'hui et Brouillon)
+function _brancherGlisserLignes(meals,brouillon){
+  const t=document.getElementById('tab-today');
+  meals.forEach(meal=>{
+    const body=document.getElementById('meal-'+meal.id)?.querySelector('.meal-body');
+    if(body)enableDragSort(body,order=>reorderMealLines(meal.id,order,brouillon),{scroller:t,rowSel:'.food-line'});
+  });
+}
+function reorderMealLines(mealId,order,brouillon){
+  const meal=brouillon?(S.brouillon&&S.brouillon.meals.find(m=>m.id===mealId)):curMeals().find(m=>m.id===mealId);
+  if(!meal)return;
+  meal.lines=order.map(i=>meal.lines[i]);
+  if(brouillon)saveBrouillon();else saveLocal();
+  _rafraichirAujourdhui();
+}
 
 // ─── FOODS ───────────────────────────────────────────────────────────────────
 function filterFoods(q){
