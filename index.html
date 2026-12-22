@@ -151,6 +151,35 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 #meal-del-toast{z-index:1700;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);max-width:398px;margin:0 auto}
 body:has(#meal-del-toast) #meal-manage .day-sheet-in{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
 .meals-empty{text-align:center;color:var(--t2);font-size:14px;line-height:1.5;padding:22px 16px}
+
+/* ─── COPIER-COLLER DE LIGNES ─── */
+.meal-tools{display:flex;justify-content:space-between;align-items:center;min-height:28px;margin:0 0 4px}
+.mt-btn{background:none;border:none;color:var(--blue);font-size:12.5px;font-weight:600;padding:4px 2px;cursor:pointer;font-family:inherit}
+.mt-btn:active{opacity:.5}
+.mt-paste{background:rgba(10,132,255,.14);border-radius:10px;padding:4px 10px}
+.sel-box{flex:0 0 22px;width:22px;height:22px;border-radius:7px;border:2px solid rgba(255,255,255,.35);display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:transparent;margin:0 2px}
+.food-line.sel-on{background:rgba(10,132,255,.14);border-radius:14px}
+.food-line.sel-on .sel-box{background:var(--blue);border-color:var(--blue);color:#fff}
+.food-line.sel-off{opacity:.4}
+.meal-selecting .food-line{cursor:pointer;user-select:none;-webkit-user-select:none}
+.meal-selecting .food-line:not(.recipe-line){margin:0 -6px;padding-left:6px;padding-right:6px}   /* le fond bleu déborde un peu, le contenu ne bouge pas */
+.meal-selecting .food-line input,.meal-selecting .food-line button,.meal-selecting .dd-handle,.meal-selecting .fl-rm,.meal-selecting .recipe-custom-row *{pointer-events:none}
+.meal-selecting .add-line-row{pointer-events:none;opacity:.4}
+/* Barre fixe en bas, au-dessus de la navigation */
+#clip-bar{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);max-width:398px;margin:0 auto;z-index:960;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-radius:24px;background:rgba(18,18,30,.78);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 28px rgba(0,0,0,.5);font-size:14px;font-weight:600}
+#clip-bar .cb-txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clip-bar button{height:36px;padding:0 14px;border-radius:18px;border:none;background:rgba(255,255,255,.1);color:var(--text);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+#clip-bar button.cb-main{background:var(--blue)}
+#clip-bar button[disabled]{opacity:.35}
+/* trois boutons pendant la sélection : le compteur peut passer sur deux lignes au lieu d'être coupé */
+#clip-bar .cb-txt.cb-sel{white-space:normal;line-height:1.2;font-size:13px}
+#clip-bar .cb-sel~button{padding:0 11px}
+#app:has(#clip-bar) #tab-today .scroll-end{height:calc(env(safe-area-inset-bottom,0px) + 76px)}
+/* Barre présente : les messages passent au-dessus d'elle */
+#app:has(#clip-bar) .undo-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 154px)}
+#app:has(#clip-bar):has(#month-del-toast) #day-del-toast,#app:has(#clip-bar):has(.undo-toast ~ #day-new-toast) #day-new-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 214px)}
+body:has(#clip-bar):not(:has(.day-sheet)) #meal-del-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 154px)}
+body:has(#clip-bar):not(:has(.day-sheet)):has(#app .undo-toast) #meal-del-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 214px)}
 /* Messages de journée : au-dessus d'un autre message « Annuler » s'il y en a un */
 #app:has(#month-del-toast) #day-del-toast,#app:has(.undo-toast ~ #day-new-toast) #day-new-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 144px)}
 
@@ -942,6 +971,9 @@ let S={
 let DB,gsiReady=false;
 let driveFolderIdCache=null;
 let _brouillonOpen=false;
+// Copier-coller de lignes. Affichage seulement : jamais dans S, ni dans ↩︎, ni enregistré, ni envoyé sur Drive. Vidé à la fermeture de l'app.
+let _sel=null;   // sélection en cours : {mealId,b:<true si Brouillon>,ids:[lignes cochées],day:<journée affichée>} ou null
+let _clip=null;  // presse-papier : {lines:[lignes copiées en profondeur],from:'<nom du repas d'origine>'} ou null
 let _compareMode=false,_compareSel=[],_cmpPairs=[],_cmpMonthNames=['',''];
 
 // ─── ANNULER (UNDO) ───────────────────────────────────────────────────────────
@@ -1486,6 +1518,7 @@ const TAB_TITLES={today:'Aujourd\'hui',foods:'Aliments',recettes:'Recettes',hist
 // ─── NAVIGATION ──────────────────────────────────────────────────────────────
 document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 function switchTab(name){
+  _sel=null;
   document.querySelectorAll('.tab-content,.nav-item').forEach(el=>el.classList.remove('active'));
   document.getElementById('tab-'+name).classList.add('active');
   document.querySelector(`.nav-item[data-tab="${name}"]`).classList.add('active');
@@ -1505,6 +1538,7 @@ function renderTab(n){
   else if(n==='recettes')renderRecettes();
   else if(n==='history')renderHistory();
   else if(n==='settings')renderSettings();
+  _clipBarRefresh();
 }
 
 // ─── TODAY ───────────────────────────────────────────────────────────────────
@@ -1653,6 +1687,7 @@ function updateTodaySiblingInput(mealId,lineId,which){
 function renderToday(){
   if(!S.days.some(d=>d.id===S.dayType))S.dayType=S.days[0].id;   // journée supprimée, restauration…
   if(_brouillonOpen){renderBrouillon();return;}
+  _selVerifier();
   const meals=curMeals();
 
   let html=`
@@ -1686,7 +1721,7 @@ function renderToday(){
           <div class="meal-macros-row" id="mmac-${meal.id}">${mealMacrosHtml(meal)}</div>
         </div><span class="chev">▼</span>
       </div>
-      <div class="meal-body">`;
+      <div class="meal-body${_selRepas(meal.id,false)?' meal-selecting':''}">${_mealToolsHtml(meal,false)}`;
 
     meal.lines.forEach(line=>{
       if(line.type==='recipe'){
@@ -1698,9 +1733,9 @@ function renderToday(){
         const rNameEl=r
           ?`<button class="recipe-line-name-btn" onclick="openEditRecette('${line.recipeId}',{m:'${meal.id}',l:'${line.id}',b:false})">${rName}</button>`
           :`<span class="recipe-line-name">${rName}</span>`;
-        html+=`<div class="food-line recipe-line dd-row">
+        html+=`<div class="food-line recipe-line dd-row${_ligneCls(meal.id,line,false)}"${_ligneAttr(meal.id,line,false)}>
           <div class="fl-top">
-            <span class="dd-handle dd-handle-sm" aria-label="Déplacer">≡</span>
+            ${_ligneTete(meal.id,line,false)}
             <div class="fl-cat recipe-cat">🍳</div>
             ${rNameEl}
             <button class="fl-rm" onclick="removeRecipeLine('${meal.id}','${line.id}')">×</button>
@@ -1716,9 +1751,9 @@ function renderToday(){
         return;
       }
       const mac=line.foodId&&line.kcal?cm(line.foodId,line.kcal):null;
-      html+=`<div class="food-line dd-row">
+      html+=`<div class="food-line dd-row${_ligneCls(meal.id,line,false)}"${_ligneAttr(meal.id,line,false)}>
         <div class="fl-top">
-          <span class="dd-handle dd-handle-sm" aria-label="Déplacer">≡</span>
+          ${_ligneTete(meal.id,line,false)}
           <div class="fl-cat">${line.cat}</div>
           <button class="fl-sel-btn" onclick="openFoodPicker('${meal.id}','${line.id}','${line.cat}','${line.foodId||''}')">
             <span class="fl-sel-lbl" id="fl-lbl-${meal.id}-${line.id}">${S.foods.find(f=>f.id===line.foodId)?.name||'— Choisir —'}</span>
@@ -1742,7 +1777,9 @@ function renderToday(){
   html+='</div>';
   html+=`<div class="scroll-end"></div>`;
   document.getElementById('tab-today').innerHTML=html;
+  _selOuvrir();
   _brancherGlisserLignes(meals,false);
+  _clipBarRefresh();
   _centerDayTab();
   attachDecimalFix();
   requestAnimationFrame(()=>window._remeasureTodaySticky?.());
@@ -1821,6 +1858,7 @@ function initSwipeDay(){
       wrap.style.transform=`translateX(${outX})`;
       wrap.style.opacity='0';
       setTimeout(()=>{
+        _sel=null;
         S.dayType=cible;
         saveLocal();renderToday();
         const nw=document.getElementById('meals-slide-wrap');
@@ -1852,6 +1890,7 @@ function initSwipeDay(){
 }
 function setDT(t,dir){
   if(t===S.dayType)return;
+  _sel=null;
   const resolvedDir=dir||(dayIds().indexOf(S.dayType)<dayIds().indexOf(t)?'left':'right');
   const wrap=document.getElementById('meals-slide-wrap');
   if(wrap){
@@ -1867,7 +1906,10 @@ function setDT(t,dir){
     S.dayType=t;saveLocal();renderToday();
   }
 }
-function toggleMeal(id){document.getElementById('meal-'+id)?.classList.toggle('open')}
+function toggleMeal(id){
+  const c=document.getElementById('meal-'+id);c?.classList.toggle('open');
+  if(_sel&&_sel.mealId===id&&c&&!c.classList.contains('open'))cancelSelection();
+}
 
 function getML(mId,lId){
   const ms=curMeals();
@@ -1891,6 +1933,7 @@ function refreshTodayCalcs(mealId,lineId){
   if(head)head.innerHTML=mealHeaderHtml(meal);
   const mmac=document.getElementById(`mmac-${mealId}`);
   if(mmac)mmac.innerHTML=mealMacrosHtml(meal);
+  _mealToolsRefresh(meal,false);
   const gauges=document.getElementById('today-gauges');
   if(gauges)gauges.innerHTML=gaugesBlockHtml();
 }
@@ -2573,8 +2616,8 @@ function saveBrouillon(){
   schedSync();
   _undoRecord();
 }
-function openBrouillon(){_brouillonOpen=true;document.getElementById('tab-today').scrollTop=0;renderToday();}
-function closeBrouillon(){_brouillonOpen=false;document.getElementById('tab-today').scrollTop=0;renderToday();}
+function openBrouillon(){_sel=null;_brouillonOpen=true;document.getElementById('tab-today').scrollTop=0;renderToday();}
+function closeBrouillon(){_sel=null;_brouillonOpen=false;document.getElementById('tab-today').scrollTop=0;renderToday();}
 function initBrouillon(base){
   const d=S.days.find(x=>x.id===base);if(!d)return;
   S.brouillon={base,baseName:d.name,baseCalRefId:d.calRefId,baseKcal:dayTotalKcal(base),meals:dc(d.meals)};
@@ -2662,6 +2705,7 @@ function refreshBrouillonCalcs(mealId,lineId){
   }
   const head=document.getElementById(`mhead-${mealId}`);if(head)head.innerHTML=brouillonMealHeaderHtml(meal);
   const mmac=document.getElementById(`mmac-${mealId}`);if(mmac)mmac.innerHTML=mealMacrosHtml(meal);
+  _mealToolsRefresh(meal,true);
   const gauges=document.getElementById('brouillon-gauges');if(gauges)gauges.innerHTML=brouillonGaugesHtml();
 }
 function onBKC(inp){
@@ -2786,6 +2830,7 @@ function onBrouillonRecipePortions(inp){
   refreshBrouillonCalcs(mealId,lineId);
 }
 function renderBrouillon(){
+  _selVerifier();
   if(!S.brouillon){
     document.getElementById('tab-today').innerHTML=`
     <div class="brouillon-banner">✏️ Brouillon <button class="brouillon-back-btn" onclick="closeBrouillon()">← Retour</button></div>
@@ -2796,6 +2841,7 @@ function renderBrouillon(){
       </div>
     </div>
     <div class="scroll-end"></div>`;
+    _clipBarRefresh();
     return;
   }
   const meals=S.brouillon.meals;
@@ -2819,7 +2865,7 @@ function renderBrouillon(){
           <div class="meal-macros-row" id="mmac-${meal.id}">${mealMacrosHtml(meal)}</div>
         </div><span class="chev">▼</span>
       </div>
-      <div class="meal-body">`;
+      <div class="meal-body${_selRepas(meal.id,true)?' meal-selecting':''}">${_mealToolsHtml(meal,true)}`;
     meal.lines.forEach(line=>{
       if(line.type==='recipe'){
         const r=S.recettes.find(x=>x.id===line.recipeId);
@@ -2828,9 +2874,9 @@ function renderBrouillon(){
         const rNameElB=r
           ?`<button class="recipe-line-name-btn" onclick="openEditRecette('${line.recipeId}',{m:'${meal.id}',l:'${line.id}',b:true})">${rName}</button>`
           :`<span class="recipe-line-name">${rName}</span>`;
-        html+=`<div class="food-line recipe-line dd-row">
+        html+=`<div class="food-line recipe-line dd-row${_ligneCls(meal.id,line,true)}"${_ligneAttr(meal.id,line,true)}>
           <div class="fl-top">
-            <span class="dd-handle dd-handle-sm" aria-label="Déplacer">≡</span>
+            ${_ligneTete(meal.id,line,true)}
             <div class="fl-cat recipe-cat">🍳</div>
             ${rNameElB}
             <button class="fl-rm" onclick="removeBrouillonRecipeLine('${meal.id}','${line.id}')">×</button>
@@ -2847,9 +2893,9 @@ function renderBrouillon(){
       }
       const mac=line.foodId&&line.kcal?cm(line.foodId,line.kcal):null;
       const food=S.foods.find(f=>f.id===line.foodId);
-      html+=`<div class="food-line dd-row">
+      html+=`<div class="food-line dd-row${_ligneCls(meal.id,line,true)}"${_ligneAttr(meal.id,line,true)}>
         <div class="fl-top">
-          <span class="dd-handle dd-handle-sm" aria-label="Déplacer">≡</span>
+          ${_ligneTete(meal.id,line,true)}
           <div class="fl-cat">${line.cat}</div>
           <button class="fl-sel-btn" onclick="openBrouillonFoodPicker('${meal.id}','${line.id}','${line.cat}','${line.foodId||''}')">
             <span class="fl-sel-lbl" id="fl-lbl-${meal.id}-${line.id}">${food?food.name:'— Choisir —'}</span>
@@ -2872,7 +2918,9 @@ function renderBrouillon(){
   document.getElementById('tab-today').innerHTML=html;
   attachDecimalFix();
   _open.forEach(id=>{const el=document.getElementById('meal-'+id);if(el)el.classList.add('open');});
+  _selOuvrir();
   _brancherGlisserLignes(meals,true);
+  _clipBarRefresh();
   requestAnimationFrame(()=>window._remeasureTodaySticky?.());
 }
 function onKC(inp){
@@ -2918,10 +2966,111 @@ function removeLine(mealId,lineId){
 }
 function getOpenMeals(){return[...document.querySelectorAll('.meal-card.open')].map(el=>el.id.replace('meal-',''))}
 function restoreOpenMeals(ids){ids.forEach(id=>document.getElementById('meal-'+id)?.classList.add('open'))}
+// ─── COPIER-COLLER DE LIGNES ─────────────────────────────────────────────────
+// une ligne n'est copiable et collable que si sa recette ou son aliment existe encore
+function _copiable(l){return l.type==='recipe'?S.recettes.some(r=>r.id===l.recipeId):!!gf(l.foodId);}
+function _mealDe(mealId,b){const ms=b?(S.brouillon&&S.brouillon.meals):curMeals();return ms?ms.find(m=>m.id===mealId):undefined;}
+function _selRepas(mealId,b){return!!_sel&&_sel.mealId===mealId&&_sel.b===b;}
+function _ligneCls(mealId,line,b){if(!_selRepas(mealId,b))return'';return!_copiable(line)?' sel-off':_sel.ids.includes(line.id)?' sel-on':'';}
+function _ligneAttr(mealId,line,b){return _selRepas(mealId,b)&&_copiable(line)?` data-lid="${line.id}" onclick="toggleSelLine('${mealId}','${line.id}')"`:'';}
+function _ligneTete(mealId,line,b){
+  if(!_selRepas(mealId,b))return'<span class="dd-handle dd-handle-sm" aria-label="Déplacer">≡</span>';
+  return`<span class="sel-box"${_copiable(line)?'':' style="visibility:hidden"'}>✓</span>`;
+}
+function _mealToolsHtml(meal,b){
+  const coller=_clip&&!_sel?`<button class="mt-btn mt-paste" onclick="pasteClip('${meal.id}',${b})">📋 Coller (${_clip.lines.length})</button>`:'<span></span>';
+  const copier=!_sel&&meal.lines.some(_copiable)?`<button class="mt-btn" onclick="startSelection('${meal.id}',${b})">☑︎ Copier des lignes</button>`:'';
+  return`<div class="meal-tools">${coller}${copier}</div>`;
+}
+function _mealToolsRefresh(meal,b){
+  const el=document.getElementById('meal-'+meal.id)?.querySelector('.meal-tools');
+  if(el)el.outerHTML=_mealToolsHtml(meal,b);
+}
+// Avant un rendu : une sélection devenue sans objet (repas disparu, autre journée…) est abandonnée
+function _selVerifier(){
+  if(!_sel)return;
+  const meal=_sel.b===!!_brouillonOpen&&_sel.day===S.dayType?_mealDe(_sel.mealId,_sel.b):undefined;
+  const ids=meal?meal.lines.filter(_copiable).map(l=>l.id):[];
+  if(!ids.length){_sel=null;return;}
+  _sel.ids=_sel.ids.filter(id=>ids.includes(id));
+}
+// Après un rendu : le repas en cours de sélection reste ouvert (seul l'utilisateur le referme)
+function _selOuvrir(){if(_sel)document.getElementById('meal-'+_sel.mealId)?.classList.add('open');}
+function startSelection(mealId,b){
+  const meal=_mealDe(mealId,!!b);if(!meal||!meal.lines.some(_copiable))return;
+  document.activeElement?.blur?.();
+  _sel={mealId,b:!!b,ids:[],day:S.dayType};
+  _rafraichirAujourdhui();
+}
+function cancelSelection(){
+  if(!_sel)return;
+  _sel=null;
+  _rafraichirAujourdhui();_clipBarRefresh();
+}
+// Coche / décoche sans re-rendre : pas de saut de défilement
+function toggleSelLine(mealId,lineId){
+  if(!_sel||_sel.mealId!==mealId)return;
+  const i=_sel.ids.indexOf(lineId);
+  if(i>-1)_sel.ids.splice(i,1);else _sel.ids.push(lineId);
+  [...(document.getElementById('meal-'+mealId)?.querySelectorAll('.food-line[data-lid]')||[])].find(r=>r.dataset.lid===lineId)?.classList.toggle('sel-on',i<0);
+  _clipBarRefresh();
+}
+function toggleSelAll(){
+  if(!_sel)return;
+  const meal=_mealDe(_sel.mealId,_sel.b);if(!meal)return;
+  const ids=meal.lines.filter(_copiable).map(l=>l.id);
+  _sel.ids=ids.every(id=>_sel.ids.includes(id))?[]:ids;         // tout déjà coché → tout décocher
+  document.getElementById('meal-'+_sel.mealId)?.querySelectorAll('.food-line[data-lid]').forEach(r=>r.classList.toggle('sel-on',_sel.ids.includes(r.dataset.lid)));
+  _clipBarRefresh();
+}
+function copySelection(){
+  if(!_sel||!_sel.ids.length)return;
+  const meal=_mealDe(_sel.mealId,_sel.b);
+  if(!meal){cancelSelection();return;}
+  // dans l'ordre d'affichage du repas, pas dans l'ordre des cases cochées
+  _clip={lines:dc(meal.lines.filter(l=>_sel.ids.includes(l.id))),from:meal.name};
+  cancelSelection();
+}
+function pasteClip(mealId,b){
+  if(!_clip||!_clip.lines.length||_sel)return;
+  const meal=_mealDe(mealId,b);if(!meal)return;
+  // lignes dont la recette ou l'aliment a été supprimé entre-temps : ignorées
+  const src=_clip.lines.filter(_copiable),n=src.length,total=_clip.lines.length,s=n>1?'s':'';
+  const message=n<total?`${n} ligne${s} collée${s} sur ${total}`:`${n} ligne${s} collée${s} dans ${meal.name}`;
+  if(!n){_clipToast(message);return;}                    // rien à écrire : aucune étape ↩︎
+  const t=Date.now();
+  src.forEach((l,k)=>{const c=dc(l);c.id=(l.type==='recipe'?(b?'brl_':'rl_'):(b?'bl_':'l_'))+t+'_'+k;meal.lines.push(c);});
+  if(b)saveBrouillon();else saveLocal();                 // UNE seule écriture = une seule étape pour ↩︎
+  _rafraichirAujourdhui();
+  _clipToast(message);
+}
+function clearClip(){_clip=null;_rafraichirAujourdhui();_clipBarRefresh();}
+// Message de 2 s, comme « Journée créée », mais qui peut tenir sur deux lignes
+function _clipToast(txt){
+  document.getElementById('day-new-toast')?.remove();
+  const t=document.createElement('div');t.className='undo-toast';t.id='day-new-toast';
+  t.innerHTML=`<span class="undo-toast-msg" style="line-height:1.25;padding-right:10px">${_escV(txt)}</span>`;
+  document.getElementById('app').appendChild(t);
+  setTimeout(()=>t.remove(),2000);
+}
+function _clipBarRefresh(){
+  let bar=document.getElementById('clip-bar');
+  if(S.activeTab!=='today'||(!_sel&&!_clip)){bar?.remove();return;}
+  if(!bar){bar=document.createElement('div');bar.id='clip-bar';document.getElementById('app').appendChild(bar);}
+  if(_sel){
+    const n=_sel.ids.length;
+    bar.innerHTML=`<span class="cb-txt cb-sel">☑︎ ${n} sélectionnée${n>1?'s':''}</span><button onclick="toggleSelAll()">Tout</button><button onclick="cancelSelection()">Annuler</button><button class="cb-main" onclick="copySelection()"${n?'':' disabled'}>Copier</button>`;
+  }else{
+    const n=_clip.lines.length;
+    bar.innerHTML=`<span class="cb-txt">📋 ${n} ligne${n>1?'s':''} copiée${n>1?'s':''}</span><button onclick="clearClip()" aria-label="Vider le presse-papier">✕</button>`;
+  }
+}
+
 // Glisser les lignes d'un repas (Aujourd'hui et Brouillon)
 function _brancherGlisserLignes(meals,brouillon){
   const t=document.getElementById('tab-today');
   meals.forEach(meal=>{
+    if(_selRepas(meal.id,brouillon))return;   // repas en cours de sélection : pas de glisser
     const body=document.getElementById('meal-'+meal.id)?.querySelector('.meal-body');
     if(body)enableDragSort(body,order=>reorderMealLines(meal.id,order,brouillon),{scroller:t,rowSel:'.food-line'});
   });
