@@ -1049,6 +1049,19 @@ function calcDailyMacros(){
   return{P,L,G_ON,G_OFF,kcalON,kcalOFF};
 }
 
+// ─── JOURNÉES : accès uniques (aujourd'hui ON/OFF ; le prompt suivant les étendra à une liste libre) ───
+function dayIds(){return['ON','OFF'];}
+function dayLabel(id){return id==='ON'?'Jour ON':'Jour OFF';}
+function dayMeals(id){return id==='ON'?S.mealsOn:S.mealsOff;}
+function setDayMeals(id,arr){if(id==='ON')S.mealsOn=arr;else S.mealsOff=arr;}
+function dayTargets(id){return id==='ON'?S.settings.targetsOn:S.settings.targetsOff;}
+function setDayTargets(id,arr){if(id==='ON')S.settings.targetsOn=arr;else S.settings.targetsOff=arr;}
+// Objectifs du jour : kcal total et glucides (P et L sont communs à toutes les journées)
+function dayGoals(id){const dm=calcDailyMacros();return id==='ON'?{kcal:dm.kcalON,G:dm.G_ON}:{kcal:dm.kcalOFF,G:dm.G_OFF};}
+function planRefKey(id){return 'fv_plan_reference_'+id;}
+function curMeals(){return dayMeals(S.dayType);}
+function nextDayId(id){const ids=dayIds();return ids[(ids.indexOf(id)+1)%ids.length];}
+
 // ─── STORAGE ─────────────────────────────────────────────────────────────────
 // Sauvegarde locale après restauration depuis Drive.
 // N'appelle PAS schedSync() — les données viennent de Drive, pas besoin de les y renvoyer.
@@ -1123,27 +1136,27 @@ function initPlanReference(){
 }
 function restaurerPlan(){
   const toggle=S.dayType;
-  const refKey=`fv_plan_reference_${toggle}`;
+  const refKey=planRefKey(toggle);
   const reference=localStorage.getItem(refKey);
-  if(!reference){alert('Aucun plan de référence enregistré pour Jour '+toggle+'.');return;}
-  const confirmed=confirm('Restaurer votre plan Jour '+toggle+' habituel ?\nLes modifications actuelles seront remplacées.');
+  if(!reference){alert('Aucun plan de référence enregistré pour '+dayLabel(toggle)+'.');return;}
+  const confirmed=confirm('Restaurer votre plan '+dayLabel(toggle)+' habituel ?\nLes modifications actuelles seront remplacées.');
   if(!confirmed)return;
   const parsed=JSON.parse(reference);
-  if(toggle==='ON')S.mealsOn=parsed;else S.mealsOff=parsed;
+  setDayMeals(toggle,parsed);
   saveLocal();
   renderToday();
 }
 function enregistrerPlan(){
   const toggle=S.dayType;
-  const currentData=toggle==='ON'?S.mealsOn:S.mealsOff;
+  const currentData=dayMeals(toggle);
   if(!currentData||!currentData.length){alert('Aucune donnée à enregistrer.');return;}
-  const confirmed=confirm('Enregistrer le plan actuel comme plan Jour '+toggle+' de référence ?\nIl remplacera votre ancien plan habituel.');
+  const confirmed=confirm('Enregistrer le plan actuel comme plan '+dayLabel(toggle)+' de référence ?\nIl remplacera votre ancien plan habituel.');
   if(!confirmed)return;
   // Exclure les lignes recette du plan de référence
   const cleanData=currentData.map(m=>({...m,lines:m.lines.filter(l=>l.type!=='recipe')}));
-  localStorage.setItem(`fv_plan_reference_${toggle}`,JSON.stringify(cleanData));
+  localStorage.setItem(planRefKey(toggle),JSON.stringify(cleanData));
   // Auto-sync des cibles kcal par repas depuis les repas actuels (jauges individuelles)
-  const arr=toggle==='ON'?S.settings.targetsOn:S.settings.targetsOff;
+  const arr=dayTargets(toggle);
   const mealNames=currentData.map(m=>m.name);
   currentData.forEach(meal=>{
     const mKcal=Math.round(meal.lines.reduce((s,l)=>s+(l.type==='recipe'?recipeLineKcal(l):(l.kcal||0)),0));
@@ -1151,8 +1164,7 @@ function enregistrerPlan(){
     if(existing)existing.kcal=mKcal;
     else arr.push({name:meal.name,kcal:mKcal});
   });
-  if(toggle==='ON')S.settings.targetsOn=arr.filter(t=>mealNames.includes(t.name));
-  else S.settings.targetsOff=arr.filter(t=>mealNames.includes(t.name));
+  setDayTargets(toggle,arr.filter(t=>mealNames.includes(t.name)));
   saveLocal();
   const btn=document.getElementById('btn-enregistrer-plan');
   if(btn){
@@ -1365,7 +1377,7 @@ function recipeLineMacros(line){
   return{prot:t.p*mult,gluc:t.g*mult,lip:t.l*mult};
 }
 function todayTotals(){
-  const meals=S.dayType==='ON'?S.mealsOn:S.mealsOff;
+  const meals=curMeals();
   let tK=0,tP=0,tG=0,tL=0;
   meals.forEach(m=>m.lines.forEach(l=>{
     if(l.type==='recipe'){
@@ -1382,8 +1394,7 @@ function todayTotals(){
 function gaugesBlockHtml(){
   const{tK,tP,tG,tL}=todayTotals();
   const dm=calcDailyMacros();
-  const kcalTgt=S.dayType==='ON'?dm.kcalON:dm.kcalOFF;
-  const gTgt=S.dayType==='ON'?dm.G_ON:dm.G_OFF;
+  const goals=dayGoals(S.dayType);const kcalTgt=goals.kcal;const gTgt=goals.G;
   return`${gaugeHtml('g-kcal','🔥',tK,kcalTgt,' kcal','Calories')}
     ${gaugeHtml('g-prot','💪',tP,dm.P,'g','Protéines')}
     ${gaugeHtml('g-gluc','🌾',tG,gTgt,'g','Glucides')}
@@ -1393,7 +1404,7 @@ function gaugesBlockHtml(){
 // meal.targetKcal, qui peut rester périmé après une modif dans Paramètres ou
 // une restauration depuis Drive/plan de référence/template).
 function getMealTargetKcal(meal){
-  const arr=S.dayType==='ON'?S.settings.targetsOn:S.settings.targetsOff;
+  const arr=dayTargets(S.dayType);
   const t=(arr||[]).find(x=>x.name===meal.name);
   return t?.kcal??null;
 }
@@ -1501,7 +1512,7 @@ function updateTodaySiblingInput(mealId,lineId,which){
 }
 function renderToday(){
   if(_brouillonOpen){renderBrouillon();return;}
-  const meals=S.dayType==='ON'?S.mealsOn:S.mealsOff;
+  const meals=curMeals();
 
   let html=`
   <div class="page-title-chip-inline">
@@ -1653,7 +1664,7 @@ function initSwipeDay(){
       wrap.style.transform=`translateX(${outX})`;
       wrap.style.opacity='0';
       setTimeout(()=>{
-        S.dayType=S.dayType==='ON'?'OFF':'ON';
+        S.dayType=nextDayId(S.dayType);
         saveLocal();renderToday();
         const nw=document.getElementById('meals-slide-wrap');
         if(nw){
@@ -1684,7 +1695,7 @@ function initSwipeDay(){
 }
 function setDT(t,dir){
   if(t===S.dayType)return;
-  const resolvedDir=dir||(S.dayType==='ON'?'left':'right');
+  const resolvedDir=dir||(dayIds().indexOf(S.dayType)<dayIds().indexOf(t)?'left':'right');
   const wrap=document.getElementById('meals-slide-wrap');
   if(wrap){
     const outAnim=resolvedDir==='left'?'slideMealsOutLeft':'slideMealsOutRight';
@@ -1702,7 +1713,7 @@ function setDT(t,dir){
 function toggleMeal(id){document.getElementById('meal-'+id)?.classList.toggle('open')}
 
 function getML(mId,lId){
-  const ms=S.dayType==='ON'?S.mealsOn:S.mealsOff;
+  const ms=curMeals();
   const m=ms.find(x=>x.id===mId);
   return{meal:m,line:m?.lines.find(l=>l.id===lId)};
 }
@@ -1829,7 +1840,7 @@ function filterRecipePickerByCat(cat){
 }
 function addRecipeLineToMeal(mealId,recipeId,variantId){
   document.getElementById('recipe-picker-ov')?.remove();
-  const meals=S.dayType==='ON'?S.mealsOn:S.mealsOff;
+  const meals=curMeals();
   const meal=meals.find(m=>m.id===mealId);
   if(!meal)return;
   meal.lines.push(_newRecipeLine('rl_',recipeId,variantId));
@@ -1837,7 +1848,7 @@ function addRecipeLineToMeal(mealId,recipeId,variantId){
   renderToday();
 }
 function removeRecipeLine(mealId,lineId){
-  const meals=S.dayType==='ON'?S.mealsOn:S.mealsOff;
+  const meals=curMeals();
   const meal=meals.find(m=>m.id===mealId);
   if(!meal)return;
   meal.lines=meal.lines.filter(l=>l.id!==lineId);
@@ -2053,7 +2064,7 @@ function saveBrouillon(){
 function openBrouillon(){_brouillonOpen=true;document.getElementById('tab-today').scrollTop=0;renderToday();}
 function closeBrouillon(){_brouillonOpen=false;document.getElementById('tab-today').scrollTop=0;renderToday();}
 function initBrouillon(base){
-  const template=base==='ON'?S.mealsOn:S.mealsOff;
+  const template=dayMeals(base);
   S.brouillon={base,meals:dc(template)};
   saveBrouillon();
   renderBrouillon();
@@ -2077,8 +2088,7 @@ function brouillonGaugesHtml(){
   const{tK,tP,tG,tL}=brouillonTotals();
   const dm=calcDailyMacros();
   const base=S.brouillon?.base||'ON';
-  const kcalTgt=base==='ON'?dm.kcalON:dm.kcalOFF;
-  const gTgt=base==='ON'?dm.G_ON:dm.G_OFF;
+  const goals=dayGoals(base);const kcalTgt=goals.kcal;const gTgt=goals.G;
   return`${gaugeHtml('bg-kcal','🔥',tK,kcalTgt,' kcal','Calories')}
     ${gaugeHtml('bg-prot','💪',tP,dm.P,'g','Protéines')}
     ${gaugeHtml('bg-gluc','🌾',tG,gTgt,'g','Glucides')}
@@ -2368,7 +2378,7 @@ function onGramsChangeToday(inp){
   refreshTodayCalcs(inp.dataset.meal,inp.dataset.line);
 }
 function addLine(mealId,cat){
-  const ms=S.dayType==='ON'?S.mealsOn:S.mealsOff;
+  const ms=curMeals();
   const m=ms.find(x=>x.id===mealId);if(!m)return;
   m.lines.push({id:'l_'+Date.now(),cat,foodId:null,kcal:0});
   saveLocal();
@@ -2377,7 +2387,7 @@ function addLine(mealId,cat){
   restoreOpenMeals([...opens,mealId]);
 }
 function removeLine(mealId,lineId){
-  const ms=S.dayType==='ON'?S.mealsOn:S.mealsOff;
+  const ms=curMeals();
   const m=ms.find(x=>x.id===mealId);if(!m)return;
   const i=m.lines.findIndex(l=>l.id===lineId);
   if(i>-1)m.lines.splice(i,1);
