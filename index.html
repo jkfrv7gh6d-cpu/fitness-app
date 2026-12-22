@@ -83,10 +83,58 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .btn-sm{min-height:40px;padding:8px 14px;font-size:14px}
 
 /* ─── TODAY ─── */
-.day-toggle{display:flex;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:4px;margin-bottom:12px;gap:4px}
-.dt-btn{flex:1;min-height:50px;border-radius:14px;border:none;background:transparent;color:var(--t2);font-size:15px;font-weight:700;cursor:pointer;transition:var(--ease);display:flex;align-items:center;justify-content:center;gap:6px}
-.dt-btn.on{background:rgba(48,209,88,.18);color:var(--green);border:1px solid rgba(48,209,88,.35)}
-.dt-btn.off{background:rgba(255,159,10,.18);color:var(--orange);border:1px solid rgba(255,159,10,.35)}
+.day-tabs-wrap{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.day-tabs{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:4px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.day-tabs::-webkit-scrollbar{display:none}
+.day-tab{flex:0 0 auto;min-height:46px;padding:0 14px;border-radius:14px;border:1px solid transparent;background:transparent;color:var(--t2);font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit}
+.day-tab.active{border-color:var(--c);color:var(--c);background:var(--cb)}
+.day-tab.add{color:var(--blue);border:1.5px dashed rgba(10,132,255,.5);min-width:46px;padding:0 12px}
+.day-gear{flex:0 0 46px;height:46px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);color:var(--t2);font-size:18px;cursor:pointer}
+
+/* ─── FEUILLES PLEIN ÉCRAN (nouvelle journée, gestion) ─── */
+.day-sheet{position:fixed;inset:0;z-index:1500;background:#0f0f1a;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.day-sheet-in{max-width:430px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 32px)}
+.day-sheet-hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.day-sheet-hdr b{font-size:19px}
+.day-sheet-x{width:40px;height:40px;border-radius:20px;border:none;background:rgba(255,255,255,.1);color:var(--t2);font-size:16px;cursor:pointer;flex-shrink:0}
+.dw-steps{display:flex;gap:6px;margin:6px 0 14px}
+.dw-steps i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.12)}
+.dw-steps i.on{background:var(--blue)}
+.dw-label{display:block;font-size:12px;color:var(--t2);margin:16px 0 6px}
+.dw-in{width:100%;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;color:#fff;padding:12px;font-size:16px;font-family:inherit;box-sizing:border-box}
+.dw-in option{background:#12162a}
+.dw-newref{display:flex;gap:8px;margin-top:8px}
+.dw-newref .dw-in:last-child{max-width:120px}
+.dw-chips{display:flex;flex-wrap:wrap;gap:8px}
+.dw-chip{min-height:40px;padding:9px 13px;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--t2);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;text-align:left}
+.dw-chip small{display:block;font-size:11px;font-weight:500;opacity:.8;margin-top:2px}
+.dw-chip.new{border-style:dashed;color:var(--blue)}
+.dw-chip.on{border-color:var(--blue);color:var(--blue);background:rgba(10,132,255,.14)}
+.dw-mini{font-size:12px;color:var(--t2);line-height:1.5}
+.dw-err{font-size:12px;color:var(--red);margin-top:4px}
+.dw-pills{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
+.dw-pill{min-height:40px;padding:8px 12px;border-radius:14px;border:1px dashed rgba(10,132,255,.5);background:none;color:var(--blue);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.dw-custom{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.dw-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.06);margin-bottom:8px}
+.dw-nm{flex:1;min-width:0;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dw-sm{width:40px;height:40px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:var(--t2);cursor:pointer;font-size:14px;flex-shrink:0;font-family:inherit}
+.dw-sm.red{color:var(--red);border-color:rgba(255,69,58,.35)}
+.dw-sm:disabled{opacity:.3}
+.dw-btn{width:100%;min-height:50px;border-radius:16px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:14px;font-family:inherit}
+.dw-btn.ghost{background:rgba(255,255,255,.08);color:var(--t2)}
+.dw-btn:disabled{opacity:.35}
+.dm-row{flex-wrap:wrap}
+.dm-row .dm-name{flex:1;width:auto;padding:9px}
+.dm-dot{width:14px;height:14px;border-radius:7px;flex-shrink:0}
+.dm-cal{flex-basis:100%;display:flex;align-items:center;gap:8px;padding-left:42px}
+.dm-cal .dw-mini{flex-shrink:0}
+.dm-cal .dw-in{padding:8px}
+.dd-row{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.dd-row input,.dd-row select{user-select:text;-webkit-user-select:text}
+.dd-handle{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--t2);touch-action:none;cursor:grab;flex-shrink:0}
+.dd-row.dd-drag{position:relative;z-index:5;background:rgba(10,132,255,.22);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+/* Messages de journée : au-dessus d'un autre message « Annuler » s'il y en a un */
+#app:has(#month-del-toast) #day-del-toast,#app:has(.undo-toast ~ #day-new-toast) #day-new-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 144px)}
 
 /* ─── GAUGES ─── */
 .gauges-row{display:flex;justify-content:space-around;padding:14px 6px;margin-bottom:10px}
@@ -117,16 +165,10 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .mmt-sep{color:var(--t3)}
 .meal-cur{font-size:17px;font-weight:700;color:var(--blue)}
 .meal-tgt{font-size:12px;color:var(--t2)}
-.tol{font-size:11px;font-weight:700;padding:2px 6px;border-radius:7px}
-.tol-ok{background:rgba(48,209,88,.15);color:var(--green)}
-.tol-warn{background:rgba(255,159,10,.15);color:var(--orange)}
-.tol-over{background:rgba(255,69,58,.15);color:var(--red)}
 .chev{font-size:11px;color:var(--t3);transition:transform .3s ease;flex-shrink:0}
 .meal-card.open .chev{transform:rotate(180deg)}
 .meal-body{display:none;padding:0 12px 12px}
 .meal-card.open .meal-body{display:block}
-.prog-wrap{height:3px;background:rgba(255,255,255,.07);margin:0 14px 0;overflow:hidden;border-radius:2px}
-.prog{height:100%;border-radius:2px;transition:width .4s ease;max-width:100%}
 
 /* ─── FOOD LINES ─── */
 .food-line{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}
@@ -279,6 +321,8 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .brouillon-back-btn{margin-left:auto;background:rgba(255,255,255,.1);border:none;border-radius:10px;color:var(--text);font-size:13px;padding:6px 12px;cursor:pointer;white-space:nowrap;flex-shrink:0}
 .brouillon-init-card{padding:18px;text-align:center}
 .brouillon-init-btns{display:flex;gap:12px;justify-content:center;margin-top:10px}
+.brouillon-init-btns.col{flex-direction:column}
+.brouillon-init-btns.col .brouillon-init-btn{flex:none}
 .brouillon-init-btn{flex:1;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:var(--text);font-size:15px;font-weight:600;cursor:pointer}
 .brouillon-footer{padding:14px 0 4px;display:flex;justify-content:center}
 .brouillon-reset-btn{background:rgba(255,69,58,.1);border:1px solid rgba(255,69,58,.25);border-radius:14px;color:var(--red);font-size:14px;padding:11px 22px;cursor:pointer}
@@ -905,7 +949,7 @@ function _undoUpdateBtn(){
   const b=document.getElementById('undo-btn');if(!b)return;
   const n=_undoStack.length;
   // Aussi visible pendant les 10 s d'une suppression de mois : ↩︎ fait alors comme « Annuler »
-  b.classList.toggle('show',!!_pendingMonthDel||n>2||(n===2&&_undoStack[0]!==_undoStack[1]));
+  b.classList.toggle('show',!!_pendingDayDel||!!_pendingMonthDel||n>2||(n===2&&_undoStack[0]!==_undoStack[1]));
 }
 // Repart de l'état actuel comme état de départ (démarrage, synchro Drive, réinitialisation)
 function _undoReset(){
@@ -926,12 +970,14 @@ function _undoRecord(){
   }else{
     _undoTrim();
     _undoStack.push(snap);
-    if(_undoStack.length>UNDO_MAX+1)_undoStack.shift(); // 21e action : la plus ancienne est oubliée
+    // une place de plus tant qu'une journée supprimée est annulable : « Annuler » ne doit rien faire oublier
+    if(_undoStack.length>UNDO_MAX+1+(_pendingDayDel?1:0))_undoStack.shift(); // 21e action : la plus ancienne est oubliée
   }
   _undoLastTs=now;_undoTypingEl=el;
   _undoUpdateBtn();
 }
 function undoLast(){
+  if(_pendingDayDel){_cancelDayDel();return;}     // message « Journée supprimée » affiché : ↩︎ = « Annuler »
   if(_pendingMonthDel){_cancelMonthDel();return;} // message « Mois supprimé » affiché : ↩︎ = « Annuler »
   _undoTrim();
   if(_undoStack.length<2){_undoUpdateBtn();return;}
@@ -955,6 +1001,26 @@ function undoLast(){
   _undoBusy=false;_undoLastTs=0;_undoTypingEl=null;
   _undoUpdateBtn();
 }
+// « Annuler » une suppression de journée ne doit laisser aucune trace dans ↩︎, même si d'autres actions ont suivi.
+// Les étapes prises depuis la suppression sont, en fin de pile, celles où la journée manque : on l'y remet.
+function _undoForgetDayDel(p){
+  try{
+    const etats=_undoStack.map(s=>JSON.parse(s));
+    for(let i=etats.length-1;i>=0;i--){
+      const d=etats[i];
+      if(d.days.some(x=>x.id===p.day.id))break;          // étape d'avant la suppression
+      _remettreJour(d,p);
+      if(p.wasActive&&d.dayType===p.repli)d.dayType=p.day.id;
+    }
+    const out=etats.map(d=>JSON.stringify(d));
+    out[out.length-1]=_undoSnap();                       // le sommet de la pile = toujours l'état actuel
+    _undoStack=out.filter((s,i)=>!i||s!==out[i-1]);      // fusionne les étapes devenues identiques
+    _undoLimiter();
+    _undoLastTs=0;_undoTypingEl=null;
+    _undoUpdateBtn();
+  }catch(e){console.warn('Undo journée:',e)}
+}
+function _undoLimiter(){while(_undoStack.length>UNDO_MAX+1)_undoStack.shift();}
 // Retire un mois définitivement supprimé de TOUTES les étapes d'annulation :
 // ↩︎ ne doit jamais le faire revenir (il reviendrait sans photos ni notes).
 function _undoForgetMonth(k){
@@ -975,7 +1041,7 @@ document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&String(e.key).toLowerCase()==='z'){
     const t=e.target;
     if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
-    if(_pendingMonthDel||_undoStack.length>1){e.preventDefault();undoLast();}
+    if(_pendingDayDel||_pendingMonthDel||_undoStack.length>1){e.preventDefault();undoLast();}
   }
 });
 
@@ -1080,8 +1146,12 @@ function dayGoals(id){const dm=calcDailyMacros();const kcal=dayTotalKcal(id);ret
 function planRefKey(id){return 'fv_plan_reference_'+id;}
 function curMeals(){return dayMeals(S.dayType);}
 function nextDayId(id){const ids=dayIds();return ids[(ids.indexOf(id)+1)%ids.length];}
-function dayColorVar(id){return dayById(id).color==='orange'?'var(--orange)':'var(--green)';}
-function dayDot(id){return dayById(id).color==='orange'?'🟠':'🟢';}
+const DAY_COLORS={green:['#30D158','48,209,88','🟢'],orange:['#FF9F0A','255,159,10','🟠'],blue:['#0A84FF','10,132,255','🔵'],purple:['#BF5AF2','191,90,242','🟣'],red:['#FF453A','255,69,58','🔴']};
+function dayColorHex(id){return(DAY_COLORS[dayById(id).color]||DAY_COLORS.green)[0];}
+function dayColorVar(id){return dayColorHex(id);}
+function dayDot(id){return(DAY_COLORS[dayById(id).color]||DAY_COLORS.green)[2];}
+function prevDayId(id){const ids=dayIds();return ids[(ids.indexOf(id)-1+ids.length)%ids.length];}
+function nextFreeDayColor(){const used=S.days.map(d=>d.color),all=Object.keys(DAY_COLORS);return all.find(c=>!used.includes(c))||all[S.days.length%all.length];}
 
 // ─── STORAGE ─────────────────────────────────────────────────────────────────
 // Sauvegarde locale après restauration depuis Drive.
@@ -1212,7 +1282,8 @@ function loadLocal(){
 // Ces clés ne sont JAMAIS modifiées automatiquement — uniquement via le bouton
 // "Enregistrer comme plan habituel". Initialisées une seule fois si absentes.
 function initPlanReference(){
-  S.days.forEach(d=>{
+  // Automatique pour ON et OFF seulement : une journée créée dans l'app n'a de plan habituel que si on l'enregistre
+  S.days.filter(d=>d.id==='ON'||d.id==='OFF').forEach(d=>{
     if(!localStorage.getItem(planRefKey(d.id)))localStorage.setItem(planRefKey(d.id),JSON.stringify(d.meals));
   });
 }
@@ -1237,16 +1308,6 @@ function enregistrerPlan(){
   // Exclure les lignes recette du plan de référence
   const cleanData=currentData.map(m=>({...m,lines:m.lines.filter(l=>l.type!=='recipe')}));
   localStorage.setItem(planRefKey(toggle),JSON.stringify(cleanData));
-  // Auto-sync des cibles kcal par repas depuis les repas actuels (jauges individuelles)
-  const arr=dayTargets(toggle);
-  const mealNames=currentData.map(m=>m.name);
-  currentData.forEach(meal=>{
-    const mKcal=Math.round(meal.lines.reduce((s,l)=>s+(l.type==='recipe'?recipeLineKcal(l):(l.kcal||0)),0));
-    const existing=arr.find(t=>t.name===meal.name);
-    if(existing)existing.kcal=mKcal;
-    else arr.push({name:meal.name,kcal:mKcal});
-  });
-  setDayTargets(toggle,arr.filter(t=>mealNames.includes(t.name)));
   saveLocal();
   const btn=document.getElementById('btn-enregistrer-plan');
   if(btn){
@@ -1482,14 +1543,6 @@ function gaugesBlockHtml(){
     ${gaugeHtml('g-gluc','🌾',tG,gTgt,'g','Glucides')}
     ${gaugeHtml('g-lip','🥑',tL,dm.L,'g','Lipides')}`;
 }
-// Source unique de vérité pour la cible kcal d'un repas : les targets de la journée dans S.days (jamais
-// meal.targetKcal, qui peut rester périmé après une modif dans Paramètres ou
-// une restauration depuis Drive/plan de référence/template).
-function getMealTargetKcal(meal,dayId){
-  const arr=dayTargets(dayId||S.dayType);
-  const t=(arr||[]).find(x=>x.name===meal.name);
-  return t?.kcal??null;
-}
 function mealMacrosHtml(meal){
   let P=0,G=0,L=0;
   meal.lines.forEach(l=>{
@@ -1505,24 +1558,7 @@ function mealMacrosHtml(meal){
 }
 function mealHeaderHtml(meal){
   const mK=meal.lines.reduce((s,l)=>s+(l.type==='recipe'?recipeLineKcal(l):(l.kcal||0)),0);
-  const tgKcal=getMealTargetKcal(meal);
-  const hasTarget=tgKcal!=null&&tgKcal>0;
-  const diff=hasTarget?mK-tgKcal:0;
-  const ok=Math.abs(diff)<=15;
-  const tolHtml=hasTarget&&mK>0?`<span class="tol ${ok?'tol-ok':diff>0?'tol-over':'tol-warn'}">${ok?'✅':diff>0?`⚠️ +${Math.round(diff)}`:`⚠️ ${Math.round(diff)}`}</span>`:'';
-  return`<span class="meal-cur">${n0(mK)}</span>
-    ${hasTarget?`<span class="meal-tgt">/ ${n0(tgKcal)} kcal</span>${tolHtml}`:`<span class="meal-tgt">kcal · optionnel</span>`}`;
-}
-function mealProgHtml(meal){
-  const mK=meal.lines.reduce((s,l)=>s+(l.type==='recipe'?recipeLineKcal(l):(l.kcal||0)),0);
-  const tgKcal=getMealTargetKcal(meal);
-  const hasTarget=tgKcal!=null&&tgKcal>0;
-  if(!hasTarget)return'';
-  const diff=mK-tgKcal;
-  const ok=Math.abs(diff)<=15;
-  const prog=Math.min(100,(mK/tgKcal)*100);
-  const progColor=ok&&mK>0?'var(--green)':mK>tgKcal?'var(--red)':'var(--orange)';
-  return`<div class="prog-wrap"><div class="prog" style="width:${prog}%;background:${progColor}"></div></div>`;
+  return`<span class="meal-cur">${n0(mK)}</span><span class="meal-tgt"> kcal</span>`;
 }
 function foodLineMacrosHtml(mac){
   return`<div class="fl-mac"><div class="fl-mac-l">g</div><div class="fl-mac-v" data-k="gram">${mac?nf(mac.gram,1):''}</div></div>
@@ -1593,6 +1629,7 @@ function updateTodaySiblingInput(mealId,lineId,which){
   }
 }
 function renderToday(){
+  if(!S.days.some(d=>d.id===S.dayType))S.dayType=S.days[0].id;   // journée supprimée, restauration…
   if(_brouillonOpen){renderBrouillon();return;}
   const meals=curMeals();
 
@@ -1601,9 +1638,13 @@ function renderToday(){
     <span class="tab-title">Aujourd'hui</span>
     <span class="tab-date">${fmtDate(S.todayDate)}</span>
   </div>
-  <div class="day-toggle">
-    <button class="dt-btn${S.dayType==='ON'?' on':''}" onclick="setDT('ON')">☀️ JOUR ON</button>
-    <button class="dt-btn${S.dayType==='OFF'?' off':''}" onclick="setDT('OFF')">🌙 JOUR OFF</button>
+  <div class="day-tabs-wrap">
+    <div class="day-tabs" id="day-tabs">
+      ${S.days.map(d=>{const c=DAY_COLORS[d.color]||DAY_COLORS.green;
+        return`<button class="day-tab${d.id===S.dayType?' active':''}" style="--c:${c[0]};--cb:rgba(${c[1]},.18)" onclick="setDT('${d.id}')">${_escV(d.icon||'')} ${_escV(d.name)}</button>`;}).join('')}
+      <button class="day-tab add" onclick="openDayWizard()" aria-label="Nouvelle journée">＋</button>
+    </div>
+    <button class="day-gear" onclick="openDayManage()" aria-label="Gérer les journées">⚙️</button>
   </div>
   <div class="brouillon-link-wrap"><button class="brouillon-link" onclick="openBrouillon()">✏️ Brouillon</button></div>
   <div class="gauges-sticky-wrap">
@@ -1615,14 +1656,13 @@ function renderToday(){
   meals.forEach(meal=>{
     html+=`<div class="card meal-card" id="meal-${meal.id}">
       <div class="meal-hdr" onclick="toggleMeal('${meal.id}')">
-        <span class="meal-icon">${meal.icon}</span>
+        <span class="meal-icon">${_escV(meal.icon||'')}</span>
         <div class="meal-info">
-          <div class="meal-name">${meal.name}</div>
+          <div class="meal-name">${_escV(meal.name)}</div>
           <div class="meal-kcal-row" id="mhead-${meal.id}">${mealHeaderHtml(meal)}</div>
           <div class="meal-macros-row" id="mmac-${meal.id}">${mealMacrosHtml(meal)}</div>
         </div><span class="chev">▼</span>
       </div>
-      <div id="mprog-${meal.id}">${mealProgHtml(meal)}</div>
       <div class="meal-body">`;
 
     meal.lines.forEach(line=>{
@@ -1630,7 +1670,7 @@ function renderToday(){
         const r=S.recettes.find(x=>x.id===line.recipeId);
         const kcal=recipeLineKcal(line);
         const recMac=recipeLineMacros(line);
-        const rName=r?r.name:'Recette supprimée';
+        const rName=r?_escV(r.name):'Recette supprimée';
         const rPort=r?_recipeLineBase(line,r):1;
         const rNameEl=r
           ?`<button class="recipe-line-name-btn" onclick="openEditRecette('${line.recipeId}',{m:'${meal.id}',l:'${line.id}',b:false})">${rName}</button>`
@@ -1677,8 +1717,16 @@ function renderToday(){
   html+='</div>';
   html+=`<div class="scroll-end"></div>`;
   document.getElementById('tab-today').innerHTML=html;
+  _centerDayTab();
   attachDecimalFix();
   requestAnimationFrame(()=>window._remeasureTodaySticky?.());
+}
+// Onglet actif au milieu de la barre (scrollLeft seulement : scrollIntoView ferait défiler la page)
+function _centerDayTab(){
+  const bar=document.getElementById('day-tabs'),a=bar&&bar.querySelector('.day-tab.active');
+  if(!a||!bar.clientWidth)return;
+  const br=bar.getBoundingClientRect(),ar=a.getBoundingClientRect();
+  bar.scrollLeft+=(ar.left+ar.width/2)-(br.left+br.width/2);
 }
 
 function gaugeHtml(id,ico,cur,tgt,unit,name){
@@ -1710,7 +1758,7 @@ function initSwipeDay(){
   if(!el)return;
   let x0=0,y0=0,active=false,dragging=false;
   el.addEventListener('touchstart',e=>{
-    if(e.target.closest('.food-outer,.fp-overlay,.brouillon-banner'))return;
+    if(e.target.closest('.food-outer,.fp-overlay,.brouillon-banner,.day-tabs-wrap'))return;
     x0=e.touches[0].clientX;y0=e.touches[0].clientY;
     active=true;dragging=false;
     const wrap=document.getElementById('meals-slide-wrap');
@@ -1739,14 +1787,15 @@ function initSwipeDay(){
     const dx=e.changedTouches[0].clientX-x0;
     const wrap=document.getElementById('meals-slide-wrap');
     if(!wrap)return;
-    if(Math.abs(dx)>=60){
+    if(Math.abs(dx)>=60&&S.days.length>1){
+      const cible=dx<0?nextDayId(S.dayType):prevDayId(S.dayType);   // gauche = suivante, droite = précédente
       const outX=dx<0?'-35%':'35%';
       const inX=dx<0?'35%':'-35%';
       wrap.style.transition='transform .15s ease,opacity .15s ease';
       wrap.style.transform=`translateX(${outX})`;
       wrap.style.opacity='0';
       setTimeout(()=>{
-        S.dayType=nextDayId(S.dayType);
+        S.dayType=cible;
         saveLocal();renderToday();
         const nw=document.getElementById('meals-slide-wrap');
         if(nw){
@@ -1816,8 +1865,6 @@ function refreshTodayCalcs(mealId,lineId){
   if(head)head.innerHTML=mealHeaderHtml(meal);
   const mmac=document.getElementById(`mmac-${mealId}`);
   if(mmac)mmac.innerHTML=mealMacrosHtml(meal);
-  const prog=document.getElementById(`mprog-${mealId}`);
-  if(prog)prog.innerHTML=mealProgHtml(meal);
   const gauges=document.getElementById('today-gauges');
   if(gauges)gauges.innerHTML=gaugesBlockHtml();
 }
@@ -1993,7 +2040,7 @@ function recipePickerItemsHtml(mealId,fn){
     const dn=(r.name+' '+(r.variants||[]).map(v=>v.name).join(' ')).toLowerCase().replace(/"/g,'');
     return`<div class="fp-item" onclick="_onPickRecipe('${fn}','${mealId}','${r.id}')" data-name="${dn}" data-cat="${r.category||'salé'}">
         <div style="flex:1;min-width:0">
-          <div class="fp-name">${r.name}${nv?`<span class="fp-var-badge">🔀 ${nv} variante${nv>1?'s':''}</span>`:''}</div>
+          <div class="fp-name">${_escV(r.name)}${nv?`<span class="fp-var-badge">🔀 ${nv} variante${nv>1?'s':''}</span>`:''}</div>
           <div class="fp-kcal">${n0(r.totalKcal)} kcal${(r.portions||1)>1?' · '+(r.portions)+' portions':''} · P${n0(r.totalProt)}g G${n0(r.totalGluc)}g L${n0(r.totalLip)}g</div>
         </div>
       </div>`;
@@ -2132,6 +2179,237 @@ function _openVariantModal(title,val){
   setTimeout(()=>{inp.focus();inp.select();},150);
 }
 
+// ─── JOURNÉES : glisser-déposer, nouvelle journée, gestion ────────────────────
+// Glisser une liste par sa poignée ≡. Aucun nœud n'est déplacé pendant le geste (on perdrait les événements) :
+// seulement des transform ; l'ordre est validé au relâchement, onDrop reçoit les anciens indices dans le nouvel ordre.
+function enableDragSort(box,onDrop){
+  box.querySelectorAll('.dd-handle').forEach(h=>{
+    h.addEventListener('pointerdown',e=>{
+      e.preventDefault();
+      const rows=[...box.querySelectorAll('.dd-row')],row=h.closest('.dd-row'),from=rows.indexOf(row);
+      const rects=rows.map(r=>r.getBoundingClientRect()),startY=e.clientY;
+      let to=from;
+      row.classList.add('dd-drag');rows.forEach(r=>{if(r!==row)r.style.transition='transform .15s ease';});
+      const move=ev=>{
+        const dy=ev.clientY-startY;
+        row.style.transform=`translateY(${dy}px) scale(1.02)`;
+        const cy=rects[from].top+rects[from].height/2+dy;
+        to=rects.filter((r,i)=>i!==from&&r.top+r.height/2<cy).length;      // rang visé parmi les autres lignes
+        let p=0;
+        rows.forEach((r,i)=>{if(i===from)return;const ni=p<to?p:p+1;p++;r.style.transform=`translateY(${rects[ni].top-rects[i].top}px)`;});
+      };
+      const up=()=>{
+        document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+        rows.forEach(r=>{r.style.transform='';r.style.transition='';});row.classList.remove('dd-drag');
+        const order=rows.map((_,i)=>i).filter(i=>i!==from);order.splice(to,0,from);   // nouvel ordre = indices d'origine
+        if(to!==from)onDrop(order);
+      };
+      document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+    });
+  });
+}
+function _openDaySheet(id){
+  document.getElementById(id)?.remove();
+  const ov=document.createElement('div');ov.id=id;ov.className='day-sheet';
+  ov.innerHTML='<div class="day-sheet-in"></div>';
+  document.body.appendChild(ov);
+}
+function _fillDaySheet(id,titre,corps){
+  const box=document.querySelector('#'+id+' .day-sheet-in');
+  if(box)box.innerHTML=`<div class="day-sheet-hdr"><b>${titre}</b><button class="day-sheet-x" onclick="closeDaySheet('${id}')" aria-label="Fermer">✕</button></div>${corps}`;
+}
+function closeDaySheet(id){document.getElementById(id)?.remove();if(id==='day-wizard')_dw=null;}
+function _rafraichirAujourdhui(){if(S.activeTab==='today'){const o=getOpenMeals();renderToday();restoreOpenMeals(o);}}
+function _dayNameTaken(nom,sauf){const k=nom.trim().toLowerCase();return S.days.some(d=>d!==sauf&&d.name.trim().toLowerCase()===k);}
+
+// ── Assistant « Nouvelle journée » (2 étapes) ──
+const MEAL_TYPES=[['Petit-déjeuner','🌅'],['Déjeuner','🍽️'],['Collation','🍫'],['Pré-workout','⚡'],['Post-workout','🔁'],['Dîner','🌙']];
+let _dw=null;
+function openDayWizard(){
+  _dw={step:1,name:'',from:'blank',refId:dayRef(S.dayType).id,newRef:false,nrName:'',nrKcal:'',meals:[],
+    mealsFrom:'blank',kept:{},custom:''};   // mealsFrom/kept : liste de repas propre à chaque point de départ
+  _openDaySheet('day-wizard');_drawDayWizard();
+}
+function _dwStep1Ok(){
+  const w=_dw,n=w.name.trim();
+  return!!n&&!_dayNameTaken(n)&&(!w.newRef||(!!w.nrName.trim()&&_lireKcal(w.nrKcal)>0));
+}
+function _dwCheck(){
+  const b=document.getElementById('dw-next');if(!b)return;
+  const err=document.getElementById('dw-name-err');
+  if(err)err.textContent=_dw.name.trim()&&_dayNameTaken(_dw.name)?'Une journée porte déjà ce nom.':'';
+  b.disabled=!_dwStep1Ok();
+}
+function _dwFrom(id){
+  _dw.from=id;
+  const d=S.days.find(x=>x.id===id);
+  if(d&&!_dw.newRef)_dw.refId=d.calRefId;   // la copie présélectionne sa référence (modifiable)
+  _drawDayWizard();
+}
+function _dwMealsOf(id){const d=S.days.find(x=>x.id===id);return d?d.meals.map(m=>({name:m.name,icon:m.icon,lines:dc(m.lines)})):[];}
+function _dwNext(){
+  if(!_dwStep1Ok())return;
+  const w=_dw;
+  if(w.from!==w.mealsFrom){w.kept[w.mealsFrom]=w.meals;w.meals=w.kept[w.from]||_dwMealsOf(w.from);w.mealsFrom=w.from;}
+  w.step=2;_drawDayWizard();
+  document.getElementById('day-wizard').scrollTop=0;
+}
+function _dwAddType(k){const[name,icon]=MEAL_TYPES[k];_dw.meals.push({name,icon,lines:[]});_drawDayWizard();}
+function _dwAddCustom(){
+  const name=_dw.custom.trim().slice(0,22);if(!name)return;
+  _dw.meals.push({name,icon:'🍴',lines:[]});_dw.custom='';_drawDayWizard();
+}
+function _dwDelMeal(i){_dw.meals.splice(i,1);_drawDayWizard();}
+function _drawDayWizard(){
+  const w=_dw;if(!w)return;
+  const etapes=`<div class="dw-steps"><i class="on"></i><i class="${w.step===2?'on':''}"></i></div>`;
+  if(w.step===1){
+    _fillDaySheet('day-wizard','Nouvelle journée — 1/2',etapes+`
+    <label class="dw-label" for="dw-name">Nom de la journée</label>
+    <input id="dw-name" class="dw-in" type="text" maxlength="20" autocomplete="off" placeholder="Ex. Jour muscu" value="${_escV(w.name)}" oninput="_dw.name=this.value;_dwCheck()">
+    <div class="dw-err" id="dw-name-err"></div>
+    <div class="dw-label">Sur quelles calories se base cette journée ?</div>
+    <div class="dw-chips">${calRefs().map(r=>`<button class="dw-chip${!w.newRef&&w.refId===r.id?' on':''}" onclick="_dw.refId='${r.id}';_dw.newRef=false;_drawDayWizard()">${_escV(r.name)}<small>${n0(r.kcal)} kcal</small></button>`).join('')}<button class="dw-chip new${w.newRef?' on':''}" onclick="_dw.newRef=true;_drawDayWizard()">＋ Nouvelle référence</button></div>
+    ${w.newRef?`<div class="dw-newref">
+      <input id="dw-nr-name" class="dw-in" type="text" maxlength="20" autocomplete="off" placeholder="Nom (ex. Très haute)" value="${_escV(w.nrName)}" oninput="_dw.nrName=this.value;_dwCheck()">
+      <input id="dw-nr-kcal" class="dw-in" type="text" inputmode="decimal" pattern="[0-9.,]*" placeholder="kcal" value="${_escV(w.nrKcal)}" oninput="_dw.nrKcal=this.value;_dwCheck()">
+    </div><div class="dw-mini" style="margin-top:6px">Elle sera aussi ajoutée dans Paramètres, avec ses macros calculées.</div>`:''}
+    <div class="dw-label">Point de départ</div>
+    <div class="dw-chips"><button class="dw-chip${w.from==='blank'?' on':''}" onclick="_dwFrom('blank')">Page blanche</button>${S.days.map(d=>`<button class="dw-chip${w.from===d.id?' on':''}" onclick="_dwFrom('${d.id}')">Copie de ${_escV(d.name)}</button>`).join('')}</div>
+    <div class="dw-mini" style="margin-top:6px">${w.from==='blank'?'Tu choisiras les repas à l’étape suivante.':'Copie les repas ET leurs aliments. Tu ajustes ensuite dans Aujourd’hui.'}</div>
+    <button class="dw-btn" id="dw-next" onclick="_dwNext()">Suivant</button>`);
+    attachDecimalFix();_dwCheck();
+    return;
+  }
+  _fillDaySheet('day-wizard','Les repas — 2/2',etapes+`
+    <div class="dw-mini">Choisis les repas. Un même repas peut être ajouté deux fois. Attrape ≡ pour réordonner. Les aliments se remplissent ensuite dans Aujourd’hui.</div>
+    <div class="dw-pills">${MEAL_TYPES.map(([n,i],k)=>`<button class="dw-pill" onclick="_dwAddType(${k})">${i} ${n}</button>`).join('')}</div>
+    <div class="dw-custom"><input id="dw-custom" class="dw-in" type="text" maxlength="22" autocomplete="off" placeholder="Repas personnalisé (ex. Resto)" value="${_escV(w.custom)}" oninput="_dw.custom=this.value" onkeydown="if(event.key==='Enter')_dwAddCustom()"><button class="dw-sm" onclick="_dwAddCustom()" aria-label="Ajouter ce repas">＋</button></div>
+    <div id="dw-list">${w.meals.length?w.meals.map((m,i)=>{const n=m.lines.filter(l=>l.type==='recipe'||l.foodId).length;
+      return`<div class="dd-row dw-row" data-i="${i}"><span class="dd-handle" aria-label="Déplacer">≡</span><span>${_escV(m.icon||'')}</span><span class="dw-nm">${_escV(m.name)}${n?` <span class="dw-mini">· ${n} aliment${n>1?'s':''}</span>`:''}</span><button class="dw-sm red" onclick="_dwDelMeal(${i})" aria-label="Retirer">✕</button></div>`;}).join(''):'<div class="dw-mini">Aucun repas choisi.</div>'}</div>
+    <button class="dw-btn" onclick="_dwCreate()"${w.meals.length?'':' disabled'}>✅ Créer la journée</button>
+    <button class="dw-btn ghost" onclick="_dw.step=1;_drawDayWizard()">Retour</button>`);
+  enableDragSort(document.getElementById('dw-list'),order=>{_dw.meals=order.map(i=>_dw.meals[i]);_drawDayWizard();});
+}
+function _dwCreate(){
+  const w=_dw;if(!w||!w.meals.length||!_dwStep1Ok())return;
+  const name=w.name.trim().slice(0,20),stamp=Date.now();
+  let calRefId=w.refId;
+  if(w.newRef){
+    const cols=['green','orange','blue','purple'];
+    calRefId='cal_'+stamp;
+    calRefs().push({id:calRefId,name:w.nrName.trim().slice(0,20),kcal:_lireKcal(w.nrKcal),color:cols[calRefs().length%cols.length]});
+  }
+  const d={id:'d_'+stamp,name,short:name,icon:'🏋️',color:nextFreeDayColor(),calRefId,targets:[],
+    meals:w.meals.map((m,i)=>({id:'m'+stamp+'_'+i,name:m.name,icon:m.icon,lines:dc(m.lines)}))};
+  S.days.push(d);S.dayType=d.id;
+  saveLocal();                       // UNE seule écriture : ↩︎ retire la journée et sa référence d'un coup
+  closeDaySheet('day-wizard');renderToday();
+  _showDayNewToast('Journée « '+name+' » créée');
+}
+function _showDayNewToast(txt){
+  document.getElementById('day-new-toast')?.remove();
+  const t=document.createElement('div');t.className='undo-toast';t.id='day-new-toast';
+  t.innerHTML=`<span class="undo-toast-msg" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:10px">${_escV(txt)}</span>`;
+  document.getElementById('app').appendChild(t);
+  setTimeout(()=>t.remove(),2000);
+}
+
+// ── Gestion des journées (⚙️) ──
+function openDayManage(){_openDaySheet('day-manage');_drawDayManage();}
+function _drawDayManage(){
+  if(!document.getElementById('day-manage'))return;
+  _fillDaySheet('day-manage','Gérer les journées',`
+    <div class="dw-mini" style="margin:6px 0 14px">Attrape ≡ pour réordonner. Il reste toujours au moins une journée.</div>
+    <div id="dm-list">${S.days.map((d,i)=>`<div class="dd-row dw-row dm-row" data-i="${i}">
+      <span class="dd-handle" aria-label="Déplacer">≡</span>
+      <span class="dm-dot" style="background:${dayColorHex(d.id)}"></span>
+      <input class="dw-in dm-name" type="text" maxlength="20" autocomplete="off" aria-label="Nom de la journée" value="${_escV(d.name)}" onchange="_dmRename('${d.id}',this)">
+      <button class="dw-sm red" onclick="_dmDelete('${d.id}')" aria-label="Supprimer la journée"${S.days.length<2?' disabled':''}>🗑</button>
+      <div class="dm-cal"><span class="dw-mini">Calories :</span><select class="dw-in" aria-label="Référence de calories" onchange="_dmSetRef('${d.id}',this.value)">${calRefs().map(r=>`<option value="${r.id}"${r.id===d.calRefId?' selected':''}>${_escV(r.name)} · ${n0(r.kcal)} kcal</option>`).join('')}</select></div>
+    </div>`).join('')}</div>
+    <button class="dw-btn" onclick="closeDaySheet('day-manage');openDayWizard()">＋ Nouvelle journée</button>`);
+  enableDragSort(document.getElementById('dm-list'),order=>{
+    document.activeElement?.blur?.();                 // un nom en cours de saisie est validé avant le re-rendu
+    S.days=order.map(i=>S.days[i]);
+    saveLocal();_rafraichirAujourdhui();_drawDayManage();
+  });
+}
+function _dmRename(id,inp){
+  const d=S.days.find(x=>x.id===id);if(!d)return;
+  const n=inp.value.trim().slice(0,20);
+  if(!n||_dayNameTaken(n,d)){alert(n?'Une journée porte déjà ce nom.':'Le nom ne peut pas être vide.');inp.value=d.name;return;}
+  inp.value=n;
+  if(n===d.name)return;
+  d.name=n;d.short=n;
+  saveLocal();_rafraichirAujourdhui();
+}
+function _dmSetRef(id,refId){
+  const d=S.days.find(x=>x.id===id);if(!d)return;
+  d.calRefId=refId;
+  saveLocal();_rafraichirAujourdhui();
+}
+
+// ── Suppression d'une journée : immédiate, avec 10 s pour « Annuler » ──
+const DAY_DEL_DELAY=10000;
+let _pendingDayDel=null; // {day,idx,wasActive,repli,ref,refIdx,brouillonAvant,timer}
+const CHAMPS_BASE=['baseName','baseCalRefId','baseKcal']; // repères que le Brouillon garde sur sa journée de base
+// Remet la journée dans un état (S ou une étape d'annulation), avec sa référence et les repères du Brouillon
+function _remettreJour(etat,p){
+  etat.days.splice(Math.min(p.idx,etat.days.length),0,dc(p.day));
+  const refs=etat.settings.calRefs;
+  if(p.ref&&!refs.some(r=>r.id===p.ref.id))refs.splice(Math.min(p.refIdx,refs.length),0,dc(p.ref)); // référence supprimée entre-temps
+  const b=etat.brouillon;
+  if(p.brouillonAvant&&b&&b.base===p.day.id)CHAMPS_BASE.forEach(k=>{if(k in p.brouillonAvant)b[k]=p.brouillonAvant[k];else delete b[k];});
+}
+function _hideDayDelToast(){document.getElementById('day-del-toast')?.remove();}
+function _showDayDelToast(){
+  _hideDayDelToast();
+  const t=document.createElement('div');
+  t.className='undo-toast';t.id='day-del-toast';
+  t.innerHTML=`<span class="undo-toast-msg">Journée supprimée</span><button class="undo-toast-btn" onclick="_cancelDayDel()">Annuler</button><div class="undo-toast-bar" style="animation-duration:${DAY_DEL_DELAY}ms"></div>`;
+  document.getElementById('app').appendChild(t);
+}
+function _endDayDel(){_pendingDayDel=null;_hideDayDelToast();_undoLimiter();_undoUpdateBtn();}
+function _dmDelete(id){
+  const idx=S.days.findIndex(d=>d.id===id);if(idx<0||S.days.length<2)return;
+  const day=S.days[idx];
+  if(!confirm('Supprimer « '+day.name+' » ? Ses repas et ses aliments seront supprimés. Tu auras 10 secondes pour annuler.'))return;
+  if(_pendingDayDel)clearTimeout(_pendingDayDel.timer);          // 2e suppression : la 1re devient définitive
+  const wasActive=S.dayType===id;
+  let brouillonAvant=null;
+  if(S.brouillon&&S.brouillon.base===id){                        // le Brouillon garde le nom et la référence
+    brouillonAvant=Object.fromEntries(CHAMPS_BASE.filter(k=>k in S.brouillon).map(k=>[k,S.brouillon[k]]));
+    Object.assign(S.brouillon,{baseName:day.name,baseCalRefId:day.calRefId,baseKcal:dayTotalKcal(id)});
+    localStorage.setItem('fv_brouillon',JSON.stringify(S.brouillon));
+  }
+  const refIdx=calRefs().findIndex(r=>r.id===day.calRefId);
+  S.days.splice(idx,1);
+  if(wasActive)S.dayType=S.days[Math.min(idx,S.days.length-1)].id;
+  _pendingDayDel={day,idx,wasActive,repli:S.dayType,ref:calRefs()[refIdx],refIdx,brouillonAvant,timer:setTimeout(_endDayDel,DAY_DEL_DELAY)};
+  saveLocal();
+  closeDaySheet('day-manage');
+  _rafraichirAujourdhui();
+  _showDayDelToast();
+  _undoUpdateBtn();
+}
+function _cancelDayDel(){
+  const p=_pendingDayDel;if(!p)return;
+  clearTimeout(p.timer);_pendingDayDel=null;_hideDayDelToast();
+  if(!S.days.some(d=>d.id===p.day.id)){                          // déjà revenue (synchro) : rien à réinsérer
+    _remettreJour(S,p);
+    if(p.wasActive)S.dayType=p.day.id;
+    _undoBusy=true;                                              // pas de nouvelle étape : la pile est corrigée juste après
+    try{
+      saveLocal();
+      if(S.brouillon)localStorage.setItem('fv_brouillon',JSON.stringify(S.brouillon));
+    }finally{_undoBusy=false;}
+    _undoForgetDayDel(p);
+  }
+  _undoUpdateBtn();
+  _rafraichirAujourdhui();refreshMacroBlocks();
+}
+
 // ─── BROUILLON ────────────────────────────────────────────────────────────────
 function getBML(mealId,lineId){
   if(!S.brouillon)return{meal:null,line:null};
@@ -2146,8 +2424,8 @@ function saveBrouillon(){
 function openBrouillon(){_brouillonOpen=true;document.getElementById('tab-today').scrollTop=0;renderToday();}
 function closeBrouillon(){_brouillonOpen=false;document.getElementById('tab-today').scrollTop=0;renderToday();}
 function initBrouillon(base){
-  const template=dayMeals(base);
-  S.brouillon={base,meals:dc(template)};
+  const d=S.days.find(x=>x.id===base);if(!d)return;
+  S.brouillon={base,baseName:d.name,baseCalRefId:d.calRefId,baseKcal:dayTotalKcal(base),meals:dc(d.meals)};
   saveBrouillon();
   renderBrouillon();
 }
@@ -2169,8 +2447,14 @@ function brouillonTotals(){
 function brouillonGaugesHtml(){
   const{tK,tP,tG,tL}=brouillonTotals();
   const dm=calcDailyMacros();
-  const base=S.brouillon?.base||'ON';
-  const goals=dayGoals(base);const kcalTgt=goals.kcal;const gTgt=goals.G;
+  let goals;
+  if(S.days.some(d=>d.id===S.brouillon?.base))goals=dayGoals(S.brouillon.base);
+  else{   // journée de base supprimée : SA référence, jamais la première journée par défaut
+    const ref=calRefs().find(r=>r.id===S.brouillon?.baseCalRefId)
+      ||(S.brouillon?.baseKcal!=null?{kcal:S.brouillon.baseKcal}:calRefById(S.brouillon?.baseCalRefId));
+    goals=refGoals(ref);
+  }
+  const kcalTgt=goals.kcal;const gTgt=goals.G;
   return`${gaugeHtml('bg-kcal','🔥',tK,kcalTgt,' kcal','Calories')}
     ${gaugeHtml('bg-prot','💪',tP,dm.P,'g','Protéines')}
     ${gaugeHtml('bg-gluc','🌾',tG,gTgt,'g','Glucides')}
@@ -2355,9 +2639,8 @@ function renderBrouillon(){
     <div class="brouillon-banner">✏️ Brouillon <button class="brouillon-back-btn" onclick="closeBrouillon()">← Retour</button></div>
     <div class="card brouillon-init-card">
       <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:14px;">Choisir une base pour le brouillon :</div>
-      <div class="brouillon-init-btns">
-        <button class="brouillon-init-btn on" onclick="initBrouillon('ON')">☀️ Jour ON</button>
-        <button class="brouillon-init-btn off" onclick="initBrouillon('OFF')">🌙 Jour OFF</button>
+      <div class="brouillon-init-btns${S.days.length>2?' col':''}">
+        ${S.days.map(d=>{const c=dayColorHex(d.id);return`<button class="brouillon-init-btn" style="border-color:${c};color:${c}" onclick="initBrouillon('${d.id}')">${_escV(d.icon||'')} ${_escV(d.name)}</button>`;}).join('')}
       </div>
     </div>
     <div class="scroll-end"></div>`;
@@ -2366,7 +2649,7 @@ function renderBrouillon(){
   const meals=S.brouillon.meals;
   let html=`
   <div class="brouillon-banner">
-    ✏️ Brouillon · <span class="brouillon-base-badge">${S.brouillon.base==='ON'?'☀️ ON':'🌙 OFF'}</span>
+    ✏️ Brouillon · <span class="brouillon-base-badge">${_escV((S.days.find(d=>d.id===S.brouillon.base)||{name:S.brouillon.baseName||'?'}).name)}</span>
     <button class="brouillon-back-btn" onclick="closeBrouillon()">← Retour</button>
   </div>
   <div class="gauges-sticky-wrap">
@@ -2377,9 +2660,9 @@ function renderBrouillon(){
   meals.forEach(meal=>{
     html+=`<div class="card meal-card" id="meal-${meal.id}">
       <div class="meal-hdr" onclick="toggleMeal('${meal.id}')">
-        <span class="meal-icon">${meal.icon}</span>
+        <span class="meal-icon">${_escV(meal.icon||'')}</span>
         <div class="meal-info">
-          <div class="meal-name">${meal.name}</div>
+          <div class="meal-name">${_escV(meal.name)}</div>
           <div class="meal-kcal-row" id="mhead-${meal.id}">${brouillonMealHeaderHtml(meal)}</div>
           <div class="meal-macros-row" id="mmac-${meal.id}">${mealMacrosHtml(meal)}</div>
         </div><span class="chev">▼</span>
@@ -2389,7 +2672,7 @@ function renderBrouillon(){
       if(line.type==='recipe'){
         const r=S.recettes.find(x=>x.id===line.recipeId);
         const kcal=recipeLineKcal(line);const recMac=recipeLineMacros(line);
-        const rName=r?r.name:'Recette supprimée';const rPort=r?_recipeLineBase(line,r):1;
+        const rName=r?_escV(r.name):'Recette supprimée';const rPort=r?_recipeLineBase(line,r):1;
         const rNameElB=r
           ?`<button class="recipe-line-name-btn" onclick="openEditRecette('${line.recipeId}',{m:'${meal.id}',l:'${line.id}',b:true})">${rName}</button>`
           :`<span class="recipe-line-name">${rName}</span>`;
@@ -2675,7 +2958,7 @@ function renderRecettes(){
         <div class="recette-card">
           <div class="recette-card-photo" id="rc-photo-${r.id}">🍽️</div>
           <div class="recette-card-info">
-            <div class="recette-card-name">${r.name}</div>
+            <div class="recette-card-name">${_escV(r.name)}</div>
             <div class="recette-card-macros">🔥 ${n0(r.totalKcal)} kcal · 💪 ${n0(r.totalProt)}g P · 🌾 ${n0(r.totalGluc)}g G · 🥑 ${n0(r.totalLip)}g L</div>
             ${(r.portions||1)>1?`<div class="recette-card-portions">🍽️ ${r.portions} portions</div>`:''}
             ${(r.variants&&r.variants.length)?`<div class="recette-card-portions">🔀 ${r.variants.length} variante${r.variants.length>1?'s':''}</div>`:''}
@@ -4112,7 +4395,6 @@ function renderSettings(){
       <button class="btn btn-blue" style="flex:1;min-height:40px" onclick="saveCalRefs()">Enregistrer</button>
       <button class="btn" style="flex:1;min-height:40px" onclick="cancelCalRefs()">Annuler</button>
     </div>
-    <div style="font-size:11px;color:var(--t3);line-height:1.5;margin-top:8px;padding:0 2px">Les cibles kcal par repas se synchronisent automatiquement à l'enregistrement du plan habituel.</div>
   </div>
 
   <div class="set-sec"><div class="set-title">Google Drive</div><div class="card"><div class="drive-box">
@@ -4177,22 +4459,6 @@ function saveCalRefs(){
   saveLocal();renderSettings();
 }
 function cancelCalRefs(){renderSettings();}
-function updTgt(day,i,f,v){
-  const id=day==='on'?'ON':day==='off'?'OFF':day;
-  const arr=dayTargets(id);
-  if(arr[i]){arr[i][f]=parseDecimal(v);
-    // Sync meal targetKcal (matché par nom, plus robuste que par index)
-    const meal=dayMeals(id).find(m=>m.name===arr[i].name);
-    if(meal)meal.targetKcal=arr[i].kcal;
-  }
-  saveLocal();
-  if(S.activeTab==='today'){const o=getOpenMeals();renderToday();restoreOpenMeals(o);}
-  refreshMacroBlocks();
-  dayList().forEach(d=>{
-    const tot=document.querySelector('#tgt-total-'+d.id.toLowerCase()+' span');
-    if(tot)tot.textContent=n0(dayTargets(d.id).reduce((a,t)=>a+(t.kcal||0),0));
-  });
-}
 function updCoef(){
   const newCoefs={
     'Prise de masse':parseDecimal(document.getElementById('coef-masse').value)||DEFAULT_COEFS['Prise de masse'],
@@ -4494,19 +4760,6 @@ async function processPendingPhotoUploads(){
 }
 // Plans habituels de toutes les journées, pour la sauvegarde Drive : {id: repas ou null}
 function _planRefs(){const o={};S.days.forEach(d=>{const v=localStorage.getItem(planRefKey(d.id));o[d.id]=v?JSON.parse(v):null;});return o;}
-// ── TRANSITION, À RETIRER APRÈS LA TRANSITION (et avant d'ajouter d'autres journées) ──
-// Anciens champs ajoutés au SEUL fichier Drive, pour qu'une version pas encore mise à jour y retrouve ses données.
-// Calculés à l'envoi depuis S.days et les plans habituels ; jamais relus quand `days` existe ; rien n'est ajouté à S.
-function _champsAncienFormat(planRefs){
-  const on=S.days.find(d=>d.id==='ON'),off=S.days.find(d=>d.id==='OFF');
-  return{
-    // la version « journées » précédente lit les kcal dans days : recopiés ICI seulement (le fichier), retirés à la relecture
-    days:S.days.map(d=>({...d,totalKcal:dayTotalKcal(d.id)})),
-    mealsOn:on?.meals,mealsOff:off?.meals,
-    planRefOn:planRefs.ON||null,planRefOff:planRefs.OFF||null,
-    settings:{...S.settings,targetsOn:on?.targets||[],targetsOff:off?.targets||[],totalKcalOn:on?dayTotalKcal('ON'):0,totalKcalOff:off?dayTotalKcal('OFF'):0}
-  };
-}
 async function drivePush(){
   if(!S.driveToken)return null;
   if(isLocalDataEmpty()){console.warn('Drive push annulé : données locales vides/par défaut.');return null;}
@@ -4518,7 +4771,7 @@ async function drivePush(){
   const macroCoefs=localStorage.getItem('macroCoefs')?JSON.parse(localStorage.getItem('macroCoefs')):null;
   const lipCoef=localStorage.getItem('lipCoef')?parseFloat(localStorage.getItem('lipCoef')):null;
   const planRefs=_planRefs();
-  const body=JSON.stringify({foods:S.foods,history:S.history,settings:S.settings,days:S.days,dayType:S.dayType,photoMonths:S.photoMonths,recettes:S.recettes,brouillon:S.brouillon,photoRefs,notes,macroCoefs,lipCoef,planRefs,lastSaved,..._champsAncienFormat(planRefs)}); // _champsAncienFormat : à retirer après la transition
+  const body=JSON.stringify({foods:S.foods,history:S.history,settings:S.settings,days:S.days,dayType:S.dayType,photoMonths:S.photoMonths,recettes:S.recettes,brouillon:S.brouillon,photoRefs,notes,macroCoefs,lipCoef,planRefs,lastSaved});
   try{
     let fid=S.driveFileId||await driveFindFile();
     let resp;
@@ -4626,7 +4879,7 @@ async function drivePushVerified(){
   const macroCoefs=localStorage.getItem('macroCoefs')?JSON.parse(localStorage.getItem('macroCoefs')):null;
   const lipCoef=localStorage.getItem('lipCoef')?parseFloat(localStorage.getItem('lipCoef')):null;
   const planRefs=_planRefs();
-  const body=JSON.stringify({foods:S.foods,history:S.history,settings:S.settings,days:S.days,dayType:S.dayType,photoMonths:S.photoMonths,recettes:S.recettes,photoRefs,notes,macroCoefs,lipCoef,planRefs,lastSaved,..._champsAncienFormat(planRefs)}); // _champsAncienFormat : à retirer après la transition
+  const body=JSON.stringify({foods:S.foods,history:S.history,settings:S.settings,days:S.days,dayType:S.dayType,photoMonths:S.photoMonths,recettes:S.recettes,photoRefs,notes,macroCoefs,lipCoef,planRefs,lastSaved});
   let fid=S.driveFileId||await driveFindFile();
   if(!fid){
     const createResp=await fetch('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{Authorization:'Bearer '+S.driveToken,'Content-Type':'application/json'},body:JSON.stringify({name:'fitness_data.json',parents:['appDataFolder']})});
