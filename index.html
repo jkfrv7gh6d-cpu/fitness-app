@@ -47,10 +47,10 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .nav-item:active{background:rgba(255,255,255,.08);transform:scale(.9)}
 
 /* ─── BOUTON ANNULER (↩︎) ─── */
-.undo-btn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:20px;width:44px;height:44px;padding:0;border-radius:22px;z-index:999;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;background:rgba(18,18,30,.65);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1);opacity:0;transform:scale(.8);visibility:hidden;pointer-events:none;transition:opacity .25s ease,transform .25s ease,visibility .25s}
+.undo-btn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:16px;height:38px;width:auto;padding:0 14px 0 11px;gap:6px;border-radius:19px;z-index:999;display:flex;align-items:center;justify-content:center;color:#FF9F0A;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;background:rgba(255,159,10,.16);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,159,10,.55);box-shadow:0 4px 16px rgba(0,0,0,.3);opacity:0;transform:scale(.85);visibility:hidden;pointer-events:none;transition:opacity .25s ease,transform .25s ease,visibility .25s}
 .undo-btn.show{opacity:1;transform:scale(1);visibility:visible;pointer-events:auto}
-.undo-btn.show:active{transform:scale(.9);background:rgba(255,255,255,.14)}
-.undo-btn svg{width:22px;height:22px}
+.undo-btn.show:active{transform:scale(.92);background:rgba(255,159,10,.32)}
+.undo-btn svg{width:17px;height:17px;flex:0 0 17px}
 
 /* ─── MESSAGE « ANNULER » (suppression d'un mois, 10 s) ─── */
 .undo-toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:998;height:52px;padding:0 8px 0 18px;border-radius:26px;overflow:hidden;display:flex;align-items:center;justify-content:space-between;background:rgba(18,18,30,.65);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 32px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.1);animation:undoToastIn .25s ease}
@@ -62,13 +62,8 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 #app:has(#tab-foods.active) .undo-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}
 @keyframes undoToastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes undoToastBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-/* Le bouton ne doit rien recouvrir : « ← Retour » du Brouillon et carte des jauges collée en haut */
-.undo-btn.show~#tab-today .brouillon-banner{padding-right:58px}
-.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"]{right:70px!important}
-.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"] .gauges-row{padding:12px 2px}
-.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"] .gauge-ring,.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"] .gauge-ring svg{width:62px;height:62px}
-.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"] .gauge-sub{font-size:9px;white-space:nowrap}
-.undo-btn.show~#tab-today .gauges-sticky-wrap[style*="fixed"] .gauge-name{font-size:9px;letter-spacing:0}
+/* La pastille ne doit rien recouvrir : bandeau du Brouillon ici ; la carte des jauges collée passe dessous (_majSticky) */
+.undo-btn.show~#tab-today .brouillon-banner{padding-right:112px}
 
 /* ─── CARD ─── */
 .card{background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--bdr);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:10px}
@@ -177,11 +172,8 @@ body:has(#meal-del-toast) #meal-manage .day-sheet-in{padding-bottom:calc(env(saf
 #app:has(#clip-bar) #tab-today .scroll-end{height:calc(env(safe-area-inset-bottom,0px) + 76px)}
 /* Barre présente : les messages passent au-dessus d'elle */
 #app:has(#clip-bar) .undo-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 154px)}
-#app:has(#clip-bar):has(#month-del-toast) #day-del-toast,#app:has(#clip-bar):has(.undo-toast ~ #day-new-toast) #day-new-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 214px)}
 body:has(#clip-bar):not(:has(.day-sheet)) #meal-del-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 154px)}
-body:has(#clip-bar):not(:has(.day-sheet)):has(#app .undo-toast) #meal-del-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 214px)}
-/* Messages de journée : au-dessus d'un autre message « Annuler » s'il y en a un */
-#app:has(#month-del-toast) #day-del-toast,#app:has(.undo-toast ~ #day-new-toast) #day-new-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 144px)}
+/* Plusieurs messages à la fois : empilés par _empilerToasts() */
 
 /* ─── GAUGES ─── */
 .gauges-row{display:flex;justify-content:space-around;padding:14px 6px;margin-bottom:10px}
@@ -365,7 +357,9 @@ body:has(#clip-bar):not(:has(.day-sheet)):has(#app .undo-toast) #meal-del-toast{
 .brouillon-link:active{background:rgba(255,255,255,.06)}
 .brouillon-banner{display:flex;align-items:center;gap:10px;background:rgba(255,165,0,.1);border:1px solid rgba(255,165,0,.2);border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:14px;font-weight:600;color:#FF9F0A}
 .brouillon-base-badge{font-size:12px;background:rgba(255,255,255,.1);border-radius:8px;padding:2px 8px;color:var(--text)}
-.brouillon-back-btn{margin-left:auto;background:rgba(255,255,255,.1);border:none;border-radius:10px;color:var(--text);font-size:13px;padding:6px 12px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.brouillon-back-btn{background:rgba(255,255,255,.1);border:none;border-radius:10px;color:var(--text);font-size:13px;padding:6px 12px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.bb-title{display:flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.25;min-width:0;max-width:100%}
+.bb-title .brouillon-base-badge{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brouillon-init-card{padding:18px;text-align:center}
 .brouillon-init-btns{display:flex;gap:12px;justify-content:center;margin-top:10px}
 .brouillon-init-btns.col{flex-direction:column}
@@ -620,7 +614,8 @@ table.tgt td:first-child{text-align:left;font-size:12px;color:var(--t2);padding-
     <span class="tab-date" id="chip-date"></span>
   </div>
   <button class="undo-btn" id="undo-btn" onclick="undoLast()" aria-label="Annuler la dernière action" title="Annuler">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    <span>Annuler</span>
   </button>
   <div class="tab-content active" id="tab-today"></div>
   <div class="tab-content" id="tab-foods"></div>
@@ -982,11 +977,15 @@ let _undoStack=[];            // copies JSON de l'état ; dernier = état couran
 let _undoReady=false;         // false tant que le démarrage n'est pas terminé
 let _undoBusy=false;          // true pendant une restauration (évite de s'enregistrer soi-même)
 let _undoLastTs=0,_undoTypingEl=null; // champ en cours de frappe (null = rien à regrouper)
+// suppressions en attente (10 s) d'une recette, d'une semaine, d'un aliment
+let _pendingRecDel=null;   // {r,idx,n,timer}
+let _pendingWeekDel=null;  // {w,json,nb,idx,n,timer}
+let _pendingFoodDel=null;  // {f,idx,n,timer}
 
 function _undoSnap(){
   return JSON.stringify({
     foods:S.foods,history:S.history,settings:S.settings,photoMonths:S.photoMonths,
-    recettes:S.recettes,dayType:S.dayType,days:S.days,brouillon:S.brouillon
+    recettes:S.recettes,days:S.days,brouillon:S.brouillon // pas dayType : changer de journée n'est pas une action
   });
 }
 // Retire la dernière étape si elle ne change rien (on a retapé exactement l'ancienne valeur).
@@ -998,8 +997,17 @@ function _undoTrim(){
 function _undoUpdateBtn(){
   const b=document.getElementById('undo-btn');if(!b)return;
   const n=_undoStack.length;
-  // Aussi visible pendant les 10 s d'une suppression de mois : ↩︎ fait alors comme « Annuler »
-  b.classList.toggle('show',!!_pendingMealDel||!!_pendingDayDel||!!_pendingMonthDel||n>2||(n===2&&_undoStack[0]!==_undoStack[1]));
+  // Jamais en même temps qu'un message de 10 s : son « Annuler » suffit (Cmd+Z agit quand même)
+  const avant=b.classList.contains('show');
+  const apres=!_suppressionEnAttente()&&(n>2||(n===2&&_undoStack[0]!==_undoStack[1]));
+  b.classList.toggle('show',apres);
+  if(avant!==apres)window._majSticky?.();                // la carte des jauges collée lui laisse la place
+}
+// La suppression chronométrée la plus récente encore en attente : [attente, « Annuler »] ou null
+function _suppressionEnAttente(){
+  return [[_pendingMealDel,_cancelMealDel],[_pendingDayDel,_cancelDayDel],[_pendingMonthDel,_cancelMonthDel],
+          [_pendingRecDel,_cancelRecDel],[_pendingWeekDel,_cancelWeekDel],[_pendingFoodDel,_cancelFoodDel]]
+    .filter(x=>x[0]).sort((a,b)=>b[0].n-a[0].n)[0]||null;
 }
 // Repart de l'état actuel comme état de départ (démarrage, synchro Drive, réinitialisation)
 function _undoReset(){
@@ -1026,10 +1034,9 @@ function _undoRecord(){
   _undoUpdateBtn();
 }
 function undoLast(){
-  // message « Repas supprimé » ou « Journée supprimée » affiché : ↩︎ = « Annuler » (la suppression la plus récente)
-  if(_pendingMealDel&&(!_pendingDayDel||_pendingMealDel.n>_pendingDayDel.n)){_cancelMealDel();return;}
-  if(_pendingDayDel){_cancelDayDel();return;}
-  if(_pendingMonthDel){_cancelMonthDel();return;} // message « Mois supprimé » affiché : ↩︎ = « Annuler »
+  // message « … supprimé » affiché : ↩︎ = « Annuler » (la suppression la plus récente)
+  const attente=_suppressionEnAttente();
+  if(attente){attente[1]();return;}
   _undoTrim();
   if(_undoStack.length<2){_undoUpdateBtn();return;}
   _undoBusy=true;
@@ -1039,8 +1046,8 @@ function undoLast(){
     const scrollTop=tabEl?tabEl.scrollTop:0;
     const opens=(S.activeTab==='today'&&typeof getOpenMeals==='function')?getOpenMeals():[];
     S.foods=d.foods;S.history=d.history;S.settings=d.settings;S.photoMonths=d.photoMonths;
-    S.recettes=d.recettes;S.dayType=d.dayType;S.days=d.days;
-    if(!dayIds().includes(S.dayType))S.dayType=S.days[0].id;
+    S.recettes=d.recettes;S.days=d.days;                   // la journée affichée ne change pas…
+    if(!dayIds().includes(S.dayType))S.dayType=S.days[0].id; // …sauf si elle n'existe plus
     S.brouillon=d.brouillon;
     _undoStack.pop();                                      // retire l'état annulé
     saveLocal();                                           // écrit en local + synchro Drive si connecté (n'enregistre pas : _undoBusy)
@@ -1067,13 +1074,13 @@ function _undoEffacerTrace(present,remettre){
   }catch(e){console.warn('Undo suppression:',e)}
 }
 function _undoForgetDayDel(p){
-  _undoEffacerTrace(d=>d.days.some(x=>x.id===p.day.id),d=>{_remettreJour(d,p);if(p.wasActive&&d.dayType===p.repli)d.dayType=p.day.id;});
+  _undoEffacerTrace(d=>d.days.some(x=>x.id===p.day.id),d=>_remettreJour(d,p));
 }
 function _undoForgetMealDel(p){
   _undoEffacerTrace(d=>d.days.some(x=>x.id===p.dayId&&x.meals.some(m=>m.id===p.meal.id)),d=>_remettreRepas(d,p));
 }
 // une place de plus par suppression encore annulable : « Annuler » ne doit rien faire oublier
-function _undoPlafond(){return UNDO_MAX+1+(_pendingDayDel?1:0)+(_pendingMealDel?1:0);}
+function _undoPlafond(){return UNDO_MAX+1+[_pendingDayDel,_pendingMealDel,_pendingRecDel,_pendingWeekDel,_pendingFoodDel].filter(Boolean).length;}
 function _undoLimiter(){while(_undoStack.length>_undoPlafond())_undoStack.shift();}
 // Retire un mois définitivement supprimé de TOUTES les étapes d'annulation :
 // ↩︎ ne doit jamais le faire revenir (il reviendrait sans photos ni notes).
@@ -1090,12 +1097,36 @@ function _undoForgetMonth(k){
     _undoUpdateBtn();
   }catch(e){console.warn('Undo purge mois:',e)}
 }
+// Même principe pour une recette dont la photo vient d'être supprimée : ↩︎ ne la fait jamais revenir sans photo
+function _undoForgetRecette(id){
+  try{
+    const out=[];
+    _undoStack.forEach(s=>{
+      const d=JSON.parse(s);
+      d.recettes=(d.recettes||[]).filter(r=>r.id!==id);
+      const j=JSON.stringify(d);
+      if(out[out.length-1]!==j)out.push(j);
+    });
+    out[out.length-1]=_undoSnap();
+    _undoStack=out.filter((s,i)=>!i||s!==out[i-1]);
+    _undoUpdateBtn();
+  }catch(e){console.warn('Undo purge recette:',e)}
+}
+// Photo de recette envoyée en arrière-plan : aucune étape ↩︎ (elle viendrait d'un autre onglet),
+// et un retour en arrière ne doit pas la remettre « en attente d'envoi »
+function _undoIntegrerPhotos(envoyees){ // {idRecette: idDrive}
+  _undoStack=_undoStack.map(s=>{
+    const d=JSON.parse(s);
+    d.recettes.forEach(r=>{if(envoyees[r.id]&&r.photoLocal&&!r.photoId){r.photoId=envoyees[r.id];r.photoLocal=false;}});
+    return JSON.stringify(d);
+  }).filter((s,i,a)=>!i||s!==a[i-1]);
+}
 // Raccourci clavier Cmd+Z / Ctrl+Z (hors champs de saisie, qui gardent leur annulation native)
 document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&String(e.key).toLowerCase()==='z'){
     const t=e.target;
     if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
-    if(_pendingMealDel||_pendingDayDel||_pendingMonthDel||_undoStack.length>1){e.preventDefault();undoLast();}
+    if(_suppressionEnAttente()||_undoStack.length>1){e.preventDefault();undoLast();}
   }
 });
 
@@ -1458,12 +1489,14 @@ function _setupTodaySticky(){
   if(!tabEl)return;
   let _w=null,_thresh=null,_tgt=60,_h=0,_fixed=false,_sp=null;
 
+  // hauteur prise par la pastille « Annuler » quand elle est visible
+  const _decal=()=>document.getElementById('undo-btn')?.classList.contains('show')?46:0;
   const _stick=()=>{
-    if(_fixed||!_w)return;
+    if(_fixed||!_w||!_w.parentNode)return;
     _sp=document.createElement('div');
     _sp.style.height=(_h+10)+'px';
     _w.parentNode.insertBefore(_sp,_w);
-    _w.style.cssText='position:fixed;top:'+_tgt+'px;left:14px;right:14px;z-index:50;background:transparent';
+    _w.style.cssText='position:fixed;top:'+(_tgt+_decal())+'px;left:14px;right:14px;z-index:50;background:transparent';
     _fixed=true;
   };
 
@@ -1482,12 +1515,18 @@ function _setupTodaySticky(){
     _tgt=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gauges-sticky-top'))||60;
     _h=_w.offsetHeight;
     _thresh=_w.offsetTop-_tgt;
-    if(tabEl.scrollTop>=_thresh)_stick();
+    if(tabEl.scrollTop>=_thresh-_decal())_stick();
+  };
+  // la pastille apparaît ou disparaît : la carte se recale
+  window._majSticky=()=>{
+    if(_thresh===null||!_w||!_w.isConnected)return;
+    if(tabEl.scrollTop>=_thresh-_decal()){if(_fixed)_w.style.top=(_tgt+_decal())+'px';else _stick();}
+    else if(_fixed)_unstick();
   };
 
   tabEl.addEventListener('scroll',()=>{
     if(_thresh===null||!_w)return;
-    if(tabEl.scrollTop>=_thresh){if(!_fixed)_stick();}
+    if(tabEl.scrollTop>=_thresh-_decal()){if(!_fixed)_stick();}
     else{if(_fixed)_unstick();}
   },{passive:true});
 }
@@ -1518,6 +1557,11 @@ const TAB_TITLES={today:'Aujourd\'hui',foods:'Aliments',recettes:'Recettes',hist
 // ─── NAVIGATION ──────────────────────────────────────────────────────────────
 document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 function switchTab(name){
+  // ↩︎ est rattaché à l'onglet : en changer repart de zéro (les messages de 10 s, eux, continuent)
+  if(name!==S.activeTab){
+    document.activeElement?.blur();   // un champ encore en saisie s'enregistre dans l'onglet qu'on quitte
+    _undoReset();
+  }
   _sel=null;
   document.querySelectorAll('.tab-content,.nav-item').forEach(el=>el.classList.remove('active'));
   document.getElementById('tab-'+name).classList.add('active');
@@ -1530,6 +1574,7 @@ function switchTab(name){
   _chip.style.visibility=name==='today'?'hidden':'visible';
   _chip.style.pointerEvents=name==='today'?'none':'';
   S.activeTab=name;renderTab(name);
+  _empilerToasts();
   requestAnimationFrame(adjustScrollPadding);
 }
 function renderTab(n){
@@ -2833,7 +2878,7 @@ function renderBrouillon(){
   _selVerifier();
   if(!S.brouillon){
     document.getElementById('tab-today').innerHTML=`
-    <div class="brouillon-banner">✏️ Brouillon <button class="brouillon-back-btn" onclick="closeBrouillon()">← Retour</button></div>
+    <div class="brouillon-banner"><button class="brouillon-back-btn" onclick="closeBrouillon()">← Retour</button><span class="bb-title"><span>✏️ Brouillon</span></span></div>
     <div class="card brouillon-init-card">
       <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:14px;">Choisir une base pour le brouillon :</div>
       <div class="brouillon-init-btns${S.days.length>2?' col':''}">
@@ -2847,8 +2892,8 @@ function renderBrouillon(){
   const meals=S.brouillon.meals;
   let html=`
   <div class="brouillon-banner">
-    ✏️ Brouillon · <span class="brouillon-base-badge">${_escV((S.days.find(d=>d.id===S.brouillon.base)||{name:S.brouillon.baseName||'?'}).name)}</span>
     <button class="brouillon-back-btn" onclick="closeBrouillon()">← Retour</button>
+    <span class="bb-title"><span>✏️ Brouillon</span><span class="brouillon-base-badge">${_escV((S.days.find(d=>d.id===S.brouillon.base)||{name:S.brouillon.baseName||'?'}).name)}</span></span>
   </div>
   <div class="gauges-sticky-wrap">
     <div class="gauges-chip-card">
@@ -3233,8 +3278,14 @@ function saveFood(){
 }
 function confirmDel(id,name){
   showConfirm(`Supprimer "${name}" ?`,()=>{
-    S.foods.splice(S.foods.findIndex(f=>f.id===id),1);
-    saveLocal();renderFoods();
+    if(!S.foods.some(f=>f.id===id))return;
+    _endFoodDel();                                       // 2e suppression : la 1re devient définitive
+    const idx=S.foods.findIndex(f=>f.id===id),f=S.foods[idx];
+    S.foods.splice(idx,1);
+    _pendingFoodDel={f,idx,n:++_delSeq,timer:setTimeout(_endFoodDel,MONTH_DEL_DELAY)};
+    saveLocal();_renderFoodsOuverts();
+    _showDelToast('food-del-toast','Aliment supprimé','_cancelFoodDel');
+    _undoUpdateBtn();
   });
 }
 function closeModal(id){document.getElementById(id).classList.remove('open')}
@@ -3324,11 +3375,15 @@ function renderRecettes(){
 }
 function confirmDelRecette(id){
   showConfirm('Supprimer cette recette ?',()=>{
-    const r=S.recettes.find(x=>x.id===id);
-    if(r?.photoId)driveDeleteFile(r.photoId);
-    if(r?.photoLocal)dbDelete(`recette_photo_${id}`);
-    S.recettes=S.recettes.filter(x=>x.id!==id);
+    if(!S.recettes.some(x=>x.id===id))return;
+    _endRecDel();                                        // 2e suppression : la 1re devient définitive
+    const idx=S.recettes.findIndex(x=>x.id===id),r=S.recettes[idx];
+    S.recettes.splice(idx,1);                            // la photo, elle, n'est supprimée qu'au bout des 10 s
+    _noterPhoto(r);
+    _pendingRecDel={r,idx,n:++_delSeq,timer:setTimeout(_endRecDel,MONTH_DEL_DELAY)};
     saveLocal();renderRecettes();
+    _showDelToast('rec-del-toast','Recette supprimée','_cancelRecDel');
+    _undoUpdateBtn();
   });
 }
 
@@ -4153,7 +4208,14 @@ function delWkCal(i,j){
 }
 function confirmDelWeek(i){
   showConfirm('Êtes-vous sûr de vouloir supprimer cette semaine ?',()=>{
-    S.history.splice(i,1);saveLocal();_histSelDate='';renderHistory();
+    const w=S.history[i];if(!w)return;
+    _endWeekDel();                                       // 2e suppression : la 1re devient définitive
+    const json=JSON.stringify(w),nb=S.history.filter(x=>JSON.stringify(x)===json).length;
+    S.history.splice(i,1);
+    _pendingWeekDel={w,json,nb,idx:i,n:++_delSeq,timer:setTimeout(_endWeekDel,MONTH_DEL_DELAY)};
+    saveLocal();_histSelDate='';renderHistory();
+    _showDelToast('week-del-toast','Semaine supprimée','_cancelWeekDel');
+    _undoUpdateBtn();
   });
 }
 function initWeekSwipes(){
@@ -4178,6 +4240,126 @@ function confirmAddMonth(){
   if(!S.photoMonths.includes(v)){S.photoMonths.push(v);S.photoMonths.sort();saveLocal();}
   closeModal('modal-month');renderHistory();
 }
+// ─── RECETTE, SEMAINE, ALIMENT : suppression immédiate, 10 s pour « Annuler » ──
+function _hideDelToast(id){document.getElementById(id)?.remove();}
+function _showDelToast(id,msg,annuler){
+  _hideDelToast(id);
+  const t=document.createElement('div');
+  t.className='undo-toast';t.id=id;
+  t.innerHTML=`<span class="undo-toast-msg">${msg}</span><button class="undo-toast-btn" onclick="${annuler}()">Annuler</button><div class="undo-toast-bar" style="animation-duration:${MONTH_DEL_DELAY}ms"></div>`;
+  document.getElementById('app').appendChild(t);
+}
+// Remet l'élément supprimé : dans les données (un seul enregistrement), puis sans laisser de trace dans ↩︎
+function _restaurerSansTrace(present,remettre){
+  if(present(S))return;                                  // déjà revenu (synchro) : rien à réinsérer
+  remettre(S);
+  _undoBusy=true;
+  try{saveLocal();}finally{_undoBusy=false;}
+  _undoEffacerTrace(present,remettre);
+}
+// Ré-affiche l'onglet concerné sans déplacer l'écran
+function _apresRestauration(onglet,rendu){
+  _undoUpdateBtn();
+  if(S.activeTab===onglet){
+    const t=document.getElementById('tab-'+onglet),st=t.scrollTop;
+    rendu();
+    t.scrollTop=st;
+  }else _rafraichirAujourdhui();                         // les repas retrouvent leurs chiffres
+}
+// Les catégories d'aliments ouvertes le restent
+function _renderFoodsOuverts(cat){
+  const ouverts=[...document.querySelectorAll('#tab-foods .foods-sec.open')].map(x=>x.dataset.cat);
+  if(cat)ouverts.push(cat);
+  renderFoods();
+  document.querySelectorAll('#tab-foods .foods-sec').forEach(x=>{if(ouverts.includes(x.dataset.cat))x.classList.add('open');});
+}
+
+// Photo d'une recette supprimée : notée tant qu'elle n'est pas réellement effacée. Si l'app est fermée
+// avant la fin (le navigateur coupe alors l'effacement), on le termine à la prochaine ouverture.
+const PHOTOS_KEY='fv_photos_a_supprimer';
+function _photosNotees(){return JSON.parse(localStorage.getItem(PHOTOS_KEY)||'[]');}
+function _oublierPhoto(id){localStorage.setItem(PHOTOS_KEY,JSON.stringify(_photosNotees().filter(x=>x.id!==id)));}
+function _noterPhoto(r){
+  _oublierPhoto(r.id);
+  if(r.photoId||r.photoLocal)localStorage.setItem(PHOTOS_KEY,JSON.stringify([..._photosNotees(),{id:r.id,photoId:r.photoId,photoLocal:r.photoLocal}]));
+}
+async function _supprimerPhoto(p){
+  if(_pendingRecDel&&_pendingRecDel.r.id===p.id)return;            // encore annulable
+  if(S.recettes.some(x=>x.id===p.id)){_oublierPhoto(p.id);return;} // la recette est revenue : on garde sa photo
+  if(p.photoLocal){removeFromPendingUploads(`recette_photo_${p.id}`);await dbDelete(`recette_photo_${p.id}`);}
+  if(p.photoId){if(!S.driveToken)return;await driveDeleteFile(p.photoId);} // pas connecté : plus tard
+  _oublierPhoto(p.id);
+}
+function _reprendrePhotos(){_photosNotees().forEach(_supprimerPhoto);}
+
+function _cancelRecDel(){
+  const p=_pendingRecDel;if(!p)return;
+  clearTimeout(p.timer);_pendingRecDel=null;_hideDelToast('rec-del-toast');
+  _oublierPhoto(p.r.id);
+  _restaurerSansTrace(e=>e.recettes.some(x=>x.id===p.r.id),e=>e.recettes.splice(Math.min(p.idx,e.recettes.length),0,dc(p.r)));
+  _apresRestauration('recettes',renderRecettes);
+}
+// Fin du délai : c'est seulement ici que la photo est supprimée (Drive et stockage local)
+function _endRecDel(){
+  const p=_pendingRecDel;if(!p)return;
+  clearTimeout(p.timer);_pendingRecDel=null;_hideDelToast('rec-del-toast');
+  const r=p.r;
+  if((r.photoId||r.photoLocal)&&!S.recettes.some(x=>x.id===r.id)){ // revenue entre-temps : on garde sa photo
+    _undoForgetRecette(r.id);
+    _noterPhoto(r);_supprimerPhoto(r);
+  }else _oublierPhoto(r.id);
+  _undoLimiter();_undoUpdateBtn();
+}
+
+function _cancelWeekDel(){
+  const p=_pendingWeekDel;if(!p)return;
+  clearTimeout(p.timer);_pendingWeekDel=null;_hideDelToast('week-del-toast');
+  const nb=e=>e.history.filter(x=>JSON.stringify(x)===p.json).length;
+  _restaurerSansTrace(e=>nb(e)>=p.nb,e=>e.history.splice(Math.min(p.idx,e.history.length),0,JSON.parse(p.json)));
+  const d=p.w.dateRaw||p.w.date||'';                     // la semaine revenue est re-sélectionnée
+  _histSelDate=d;
+  if(/^\d{4}-\d{2}/.test(d))_histYM=d.slice(0,7);
+  _apresRestauration('history',renderHistory);
+}
+function _endWeekDel(){
+  const p=_pendingWeekDel;if(!p)return;
+  clearTimeout(p.timer);_pendingWeekDel=null;_hideDelToast('week-del-toast');
+  _undoLimiter();_undoUpdateBtn();
+}
+
+function _cancelFoodDel(){
+  const p=_pendingFoodDel;if(!p)return;
+  clearTimeout(p.timer);_pendingFoodDel=null;_hideDelToast('food-del-toast');
+  _restaurerSansTrace(e=>e.foods.some(x=>x.id===p.f.id),e=>e.foods.splice(Math.min(p.idx,e.foods.length),0,dc(p.f)));
+  _apresRestauration('foods',()=>_renderFoodsOuverts(p.f.cat));
+}
+function _endFoodDel(){
+  const p=_pendingFoodDel;if(!p)return;
+  clearTimeout(p.timer);_pendingFoodDel=null;_hideDelToast('food-del-toast');
+  _undoLimiter();_undoUpdateBtn();
+}
+// App fermée pendant le délai : la suppression est finalisée
+window.addEventListener('pagehide',()=>{_endRecDel();_endWeekDel();_endFoodDel();});
+
+// Plusieurs messages à l'écran : chacun se place au-dessus de ceux qu'il recouvrirait
+function _empilerToasts(){
+  const feuille=document.querySelector('.day-sheet'),pris=[];
+  document.querySelectorAll('.undo-toast').forEach(t=>{
+    t.style.marginBottom='';
+    if(feuille&&t.id==='meal-del-toast')return;          // il est seul au-dessus de la feuille ouverte
+    const base=parseFloat(getComputedStyle(t).bottom)||0;
+    let y=base;
+    pris.sort((a,b)=>a-b).forEach(p=>{if(y<p+60&&y+60>p)y=p+60;});
+    if(y>base)t.style.marginBottom=(y-base)+'px';
+    pris.push(y);
+  });
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const veille=new MutationObserver(_empilerToasts);     // message, barre de collage ou feuille qui apparaît / disparaît
+  veille.observe(document.getElementById('app'),{childList:true});
+  veille.observe(document.body,{childList:true});
+});
+
 // ─── SUPPRESSION D'UN MOIS : 10 s POUR ANNULER ───────────────────────────────
 const MONTH_DEL_DELAY=10000;
 let _pendingMonthDel=null; // {k,timer} — état visuel uniquement, jamais sauvegardé
@@ -4198,7 +4380,7 @@ function _showMonthDelToast(){
 function confirmDelMonth(k){
   showConfirm('Supprimer ce mois et toutes ses photos ?',()=>{
     if(_pendingMonthDel)_finalizeMonthDel();                 // un 2e mois : le 1er part pour de bon tout de suite
-    _pendingMonthDel={k,timer:setTimeout(_finalizeMonthDel,MONTH_DEL_DELAY)};
+    _pendingMonthDel={k,n:++_delSeq,timer:setTimeout(_finalizeMonthDel,MONTH_DEL_DELAY)};
     _showMonthDelToast();
     _undoUpdateBtn();
     _rerenderHistoryKeepScroll();                            // le mois disparaît de l'écran, rien n'est supprimé
@@ -5045,10 +5227,12 @@ function removePendingBadgeEl(localId){document.querySelectorAll(`.pending-badge
 
 async function processPendingPhotoUploads(){
   if(!S.driveToken||isGoogleTokenExpired())return;
+  _reprendrePhotos();                                    // connecté et synchronisé : photos restées à effacer
   const pending=getPendingUploads();
   if(!pending.length)return;
   const remaining=[];
   let anyUploaded=false;
+  const envoyees={};
   for(const item of pending){
     try{
       const dataUrl=await dbGet(item.localId);
@@ -5061,8 +5245,8 @@ async function processPendingPhotoUploads(){
       if(item.context==='historique'){
         setPhotoRef(`${item.contextId}_${item.photoSlot}`,driveId);
       }else if(item.context==='recette'){
-        const r=S.recettes.find(x=>x.id===item.contextId);
-        if(r){r.photoId=driveId;r.photoLocal=false;}
+        const r=S.recettes.find(x=>x.id===item.contextId)||(_pendingRecDel?.r.id===item.contextId?_pendingRecDel.r:null);
+        if(r){r.photoId=driveId;r.photoLocal=false;envoyees[r.id]=driveId;}
       }
       removePendingBadgeEl(item.localId);
       anyUploaded=true;
@@ -5072,7 +5256,10 @@ async function processPendingPhotoUploads(){
   }
   localStorage.setItem('pendingPhotoUploads',JSON.stringify(remaining));
   if(anyUploaded){
-    saveLocal();
+    _undoIntegrerPhotos(envoyees);
+    _undoBusy=true;
+    try{saveLocal();}finally{_undoBusy=false;}
+    _undoUpdateBtn();
     if(S.activeTab==='history')renderHistory();
     if(S.activeTab==='recettes')renderRecettes();
   }
@@ -5264,6 +5451,7 @@ async function syncAndVerify(){
   attachDecimalFix();
   cleanOldPhotoCache();
   _undoReset(); // état de départ : le bouton ↩︎ reste masqué tant que rien n'est modifié
+  if(localStorage.getItem('driveConnected')!=='true')_reprendrePhotos(); // sinon après la synchro Drive
 })();
 </script>
 </body>
