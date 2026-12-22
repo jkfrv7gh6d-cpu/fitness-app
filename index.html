@@ -333,6 +333,12 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6;
 .wk-lbl{font-size:11px;color:var(--t2)}
 .wk-grid .hist-inp{width:100%;text-align:left;box-sizing:border-box}
 .wk-grid .hist-sel{width:100%;box-sizing:border-box}
+.wk-cal{margin-bottom:8px}
+.wk-cal-row{display:flex;gap:6px;align-items:center}
+.wk-grid .wk-cal-row .wk-cal-name{flex:1;width:auto;min-width:0}
+.wk-grid .wk-cal-row .wk-cal-kcal{width:84px;flex-shrink:0;text-align:right}
+.wk-cal-macros{font-size:11px;color:var(--t3);margin:3px 2px 0}
+.wk-cal-del,.ref-del{width:40px;height:40px;flex-shrink:0;border-radius:10px;border:1px solid rgba(255,69,58,.3);background:rgba(255,69,58,.1);color:#FF453A;font-size:14px;cursor:pointer;font-family:inherit}
 .hist-row{display:flex;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 .hist-row:last-child{border-bottom:none}
 .hist-lbl{flex:1;font-size:14px;color:var(--t2)}
@@ -453,6 +459,11 @@ table.tgt td:first-child{text-align:left;font-size:12px;color:var(--t2);padding-
 .coef-save-btn{display:block;width:100%;margin-top:14px;padding:11px;background:var(--green);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .15s;min-height:44px}
 .coef-save-btn:disabled{opacity:.6}
 .coef-reset-btn{width:100%;margin-top:14px;padding:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:12px;color:rgba(255,255,255,.5);font-size:13px;cursor:pointer;min-height:40px}
+
+/* Références de calories */
+.ref-top{display:flex;align-items:center;gap:8px;padding:12px 14px 0}
+.ref-top .ref-name{flex:1;width:auto;min-width:0;text-align:left;padding:5px 10px;min-height:40px}
+.ref-top .ref-kcal{width:76px;min-height:40px}
 
 /* Macros auto block */
 .macros-auto{padding:14px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -1047,7 +1058,8 @@ function calcDailyMacros(){
 }
 
 // ─── JOURNÉES : accès uniques (source unique de vérité : S.days) ───
-// S.days=[{id,name,short,icon,color,totalKcal,targets:[{name,kcal}],meals:[…]}] · S.dayType = id affiché dans « Aujourd'hui »
+// S.days=[{id,name,short,icon,color,calRefId,targets:[{name,kcal}],meals:[…]}] · S.dayType = id affiché dans « Aujourd'hui »
+// S.settings.calRefs=[{id,name,kcal,color}] : les kcal d'une journée se lisent UNIQUEMENT via sa référence
 function dayList(){return S.days;}
 function dayById(id){return S.days.find(d=>d.id===id)||S.days[0];}   // id inconnu → première journée (jamais d'erreur)
 function dayIds(){return S.days.map(d=>d.id);}
@@ -1056,7 +1068,13 @@ function dayMeals(id){return dayById(id).meals;}
 function setDayMeals(id,arr){dayById(id).meals=arr;}
 function dayTargets(id){return dayById(id).targets;}
 function setDayTargets(id,arr){dayById(id).targets=arr;}
-function dayTotalKcal(id){return dayById(id).totalKcal||0;}
+function calRefs(){return S.settings.calRefs;}
+function calRefById(id){return calRefs().find(r=>r.id===id)||calRefs()[0];}   // id inconnu → première référence (jamais d'erreur)
+function dayRef(id){return calRefById(dayById(id).calRefId);}
+function dayTotalKcal(id){return(dayRef(id)&&dayRef(id).kcal)||0;}
+function refGoals(ref){const dm=calcDailyMacros();const kcal=ref.kcal||0;return{kcal,P:dm.P,L:dm.L,G:Math.max(0,(kcal-dm.P*4-dm.L*9)/4)};}
+function refColorVar(r){return({green:'var(--green)',orange:'var(--orange)',blue:'var(--blue)',purple:'var(--purple)'})[r.color]||'var(--blue)';}
+function calRefUsers(refId){return S.days.filter(d=>d.calRefId===refId);}
 // Objectifs du jour : kcal total et glucides (P et L sont communs à toutes les journées)
 function dayGoals(id){const dm=calcDailyMacros();const kcal=dayTotalKcal(id);return{kcal,G:Math.max(0,(kcal-dm.P*4-dm.L*9)/4)};}
 function planRefKey(id){return 'fv_plan_reference_'+id;}
@@ -1109,6 +1127,42 @@ function _daysFromLegacy(mealsOn,mealsOff,st){
   ];
 }
 function _stripLegacyDayFields(st){if(st){delete st.targetsOn;delete st.targetsOff;delete st.totalKcalOn;delete st.totalKcalOff;}}
+// Références de calories : créées à partir des journées si absentes ; chaque journée pointe ensuite sur une référence
+function _migrateCalRefs(){
+  let change=false;
+  const nouvelle=d=>({id:'cal_'+d.id,name:(d.id==='ON'||d.id==='OFF')?d.id:d.name,kcal:d.totalKcal||0,color:d.color||'blue'});
+  if(!Array.isArray(S.settings.calRefs)||!S.settings.calRefs.length){
+    S.settings.calRefs=S.days.map(nouvelle);
+    S.days.forEach(d=>{d.calRefId='cal_'+d.id;});
+    change=true;
+  }
+  const refs=S.settings.calRefs;
+  S.days.forEach(d=>{
+    if(!refs.some(r=>r.id===d.calRefId)){
+      // Journée sans référence mais avec des kcal : fichier renvoyé par un appareil pas encore à jour.
+      // Elle retrouve SA référence avec ces kcal (sinon OFF prendrait ceux de la première référence).
+      if(d.totalKcal!==undefined){
+        let r=refs.find(x=>x.id==='cal_'+d.id);
+        if(r)r.kcal=d.totalKcal;else refs.push(r=nouvelle(d));
+        d.calRefId=r.id;
+      }else d.calRefId=refs[0].id;
+      change=true;
+    }
+    if('totalKcal' in d){delete d.totalKcal;change=true;}
+  });
+  return change;
+}
+// Semaines de l'Historique : `cals` construit une fois depuis kcalOn/kcalOff (gardés en données, plus affichés)
+function _migrateHistoryCals(){
+  let change=false;
+  (S.history||[]).forEach(w=>{
+    if(Array.isArray(w.cals))return;
+    w.cals=[];
+    [['ON',w.kcalOn],['OFF',w.kcalOff]].forEach(([name,v])=>{if(v!==undefined&&v!==null&&String(v).trim()!=='')w.cals.push({name,kcal:_lireKcal(v)});});
+    change=true;
+  });
+  return change;
+}
 // Source unique pour charger des journées depuis n'importe quelle origine (stockage, Drive, import) :
 // d peut contenir `days` (nouveau format) ou `mealsOn/mealsOff` + anciens réglages (ancien format).
 function _applyDaysFrom(d,st){
@@ -1116,6 +1170,8 @@ function _applyDaysFrom(d,st){
   else S.days=_daysFromLegacy(d.mealsOn,d.mealsOff,st);
   S.dayType=dayIds().includes(d.dayType)?d.dayType:S.days[0].id;
   _stripLegacyDayFields(S.settings);
+  const a=_migrateCalRefs(),b=_migrateHistoryCals();
+  return a||b;                                             // true = une migration a modifié les données
 }
 function loadLocal(){
   S.foods=JSON.parse(localStorage.getItem('fv_foods')||'null')||dc(FD_DEFAULT);
@@ -1126,7 +1182,14 @@ function loadLocal(){
   S.brouillon=JSON.parse(localStorage.getItem('fv_brouillon')||'null');
   // Journées : `fv_days` prime. Sinon migration unique depuis l'ancien format (`fv_today` est gardé, jamais supprimé)
   const sd=JSON.parse(localStorage.getItem('fv_days')||'null');
-  if(sd&&Array.isArray(sd.days)&&sd.days.length){_applyDaysFrom(sd,S.settings);}
+  if(sd&&Array.isArray(sd.days)&&sd.days.length){
+    // migration écrite tout de suite, sans toucher à la date de sauvegarde (la synchro Drive compare ces dates)
+    if(_applyDaysFrom(sd,S.settings)){
+      localStorage.setItem('fv_days',JSON.stringify({dayType:S.dayType,days:S.days}));
+      localStorage.setItem('fv_settings',JSON.stringify(S.settings));
+      localStorage.setItem('fv_history',JSON.stringify(S.history));
+    }
+  }
   else{
     const saved=JSON.parse(localStorage.getItem('fv_today')||'null');
     if(saved&&saved.mealsOn&&saved.mealsOff)_applyDaysFrom({dayType:saved.dayType,mealsOn:saved.mealsOn,mealsOff:saved.mealsOff},S.settings);
@@ -1134,6 +1197,7 @@ function loadLocal(){
     // écrire tout de suite le nouveau format (et les réglages débarrassés des anciens champs)
     localStorage.setItem('fv_days',JSON.stringify({dayType:S.dayType,days:S.days}));
     localStorage.setItem('fv_settings',JSON.stringify(S.settings));
+    localStorage.setItem('fv_history',JSON.stringify(S.history));
   }
   // Restore Drive token
   const tok=localStorage.getItem('fv_drive_token');
@@ -3270,10 +3334,17 @@ function wkFields(i,w){
       <select class="hist-sel" onchange="updWk(${i},'objective',this.value)">
         ${['Prise de masse','Maintien','Sèche'].map(o=>`<option${w.objective===o?' selected':''}>${o}</option>`).join('')}
       </select></div>
-    <div class="wk-cell"><span class="wk-lbl">Kcal ON</span>
-      <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.kcalOn||''}" placeholder="0" onchange="updWk(${i},'kcalOn',this.value)"></div>
-    <div class="wk-cell"><span class="wk-lbl">Kcal OFF</span>
-      <input class="hist-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${w.kcalOff||''}" placeholder="0" onchange="updWk(${i},'kcalOff',this.value)"></div>
+    <div class="wk-cell" style="grid-column:1/-1"><span class="wk-lbl">Calories de la semaine</span>
+      ${(w.cals||[]).map((c,j)=>`<div class="wk-cal">
+        <div class="wk-cal-row">
+          <input class="hist-inp wk-cal-name" type="text" maxlength="20" value="${_escV(c.name)}" placeholder="Nom" onchange="updWkCal(${i},${j},'name',this.value)">
+          <input class="hist-inp wk-cal-kcal" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${c.kcal||''}" placeholder="kcal" onchange="updWkCal(${i},${j},'kcal',this.value)">
+          <button class="wk-cal-del" onclick="delWkCal(${i},${j})" aria-label="Supprimer la ligne">🗑</button>
+        </div>
+        <div class="wk-cal-macros" id="wk-cal-m-${i}-${j}">${_wkCalTxt(w,c)}</div>
+      </div>`).join('')}
+      <button class="btn btn-full" style="min-height:40px" onclick="addWkCal(${i})">＋ Ajouter une ligne</button>
+    </div>
   </div>
   <div class="wk-sec-toggle${hasM?' open':''}" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
     <span class="wk-sec-lbl">📏 Mensurations</span>
@@ -3417,8 +3488,7 @@ function confirmAddWeek(){
   S.history.unshift({
     date:v,dateRaw:v,weight:'',waist:'',
     objective:S.settings.objective||'Prise de masse',
-    kcalOn:(S.days.find(d=>d.id==='ON')||{}).totalKcal||'',
-    kcalOff:(S.days.find(d=>d.id==='OFF')||{}).totalKcal||''
+    cals:calRefs().map(r=>({name:r.name,kcal:r.kcal}))     // copie figée des références du moment
   });
   saveLocal();
   closeModal('modal-week');
@@ -3439,10 +3509,45 @@ function updWk(i,f,v){
   // Date changée : la vue suit la semaine éditée, même si elle change de mois
   if(f==='dateRaw'&&v){_histSelDate=v;_histYM=v.slice(0,7);_histUpdateNavLabel();_histUpdateNavArrows();}
   _histUpdateCardHeader(S.history[i]);
+  if(f==='weight'||f==='objective')_histRefreshCalMacros(i);
   const chartFields=['weight','dateRaw','waist','hip','armL','armR','thighL','thighR','fatPct','fatKg','musPct','musKg'];
   if(chartFields.includes(f))setTimeout(drawChart,100);
   // La carte active n'est jamais reconstruite ici : le champ touché garde le focus (clavier iOS)
   if(chartFields.includes(f)||f==='objective')setTimeout(()=>_histRenderWeekChips(true),50);
+}
+// Macros d'une ligne de calories, avec le poids et l'objectif de CETTE semaine
+function weekMacros(w,kcal){
+  const wt=parseDecimal(w.weight)||parseDecimal(S.settings.weight)||0;
+  const obj=w.objective||S.settings.objective||'Prise de masse';
+  const coef=getCoefs()[obj]||DEFAULT_COEFS['Maintien'];
+  const P=wt*coef,L=wt*getLipCoef();
+  return{P,L,G:Math.max(0,((parseDecimal(kcal)||0)-P*4-L*9)/4)};
+}
+function _wkCalTxt(w,c){
+  if(!c.kcal||!(parseDecimal(w.weight)||parseDecimal(S.settings.weight)))return'';   // pas de macros à 0
+  const m=weekMacros(w,c.kcal);
+  return`P ${Math.round(m.P)}g · G ${Math.round(m.G)}g · L ${Math.round(m.L)}g`;
+}
+function _histRefreshCalMacros(i){
+  const w=S.history[i];
+  ((w&&w.cals)||[]).forEach((c,j)=>{const el=document.getElementById(`wk-cal-m-${i}-${j}`);if(el)el.textContent=_wkCalTxt(w,c);});
+}
+function updWkCal(i,j,field,val){
+  const w=S.history[i],c=w&&w.cals&&w.cals[j];if(!c)return;
+  c[field]=field==='kcal'?_lireKcal(val):String(val).trim().slice(0,20);
+  saveLocal();
+  _histRefreshCalMacros(i);
+  _histUpdateCardHeader(w);
+}
+function addWkCal(i){
+  const w=S.history[i];if(!w)return;
+  (w.cals=w.cals||[]).push({name:'',kcal:0});
+  saveLocal();_histRenderActiveCard();
+}
+function delWkCal(i,j){
+  const w=S.history[i];if(!w||!w.cals||!w.cals[j])return;
+  w.cals.splice(j,1);
+  saveLocal();_histRenderActiveCard();
 }
 function confirmDelWeek(i){
   showConfirm('Êtes-vous sûr de vouloir supprimer cette semaine ?',()=>{
@@ -3892,7 +3997,7 @@ function _histSelectWeek(d){
 }
 function _histCardHeader(w){
   const date=w.dateRaw?fmtDate(w.dateRaw):(w.date?fmtDate(w.date):'— date —');
-  return{title:'Semaine du '+date,sub:[w.objective,w.kcalOn&&(w.kcalOn+' kcal ON'),w.kcalOff&&(w.kcalOff+' kcal OFF')].filter(Boolean).join(' · ')};
+  return{title:'Semaine du '+date,sub:[w.objective,...(w.cals||[]).filter(c=>c.kcal).map(c=>(c.kcal+' kcal '+(c.name||'')).trim())].filter(Boolean).join(' · ')};
 }
 function _histUpdateCardHeader(w){
   const h=_histCardHeader(w);
@@ -3910,7 +4015,7 @@ function _histRenderActiveCard(){
     <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px 10px;border-bottom:1px solid rgba(255,255,255,.07)">
       <div>
         <div id="hist-card-title" style="font-size:15px;font-weight:700">${head.title}</div>
-        <div id="hist-card-sub" style="font-size:12px;color:rgba(255,255,255,.45);margin-top:2px">${head.sub}</div>
+        <div id="hist-card-sub" style="font-size:12px;color:rgba(255,255,255,.45);margin-top:2px">${_escV(head.sub)}</div>
       </div>
       <button onclick="confirmDelWeek(${i})" style="width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,69,58,.3);background:rgba(255,69,58,.1);color:#FF453A;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;flex-shrink:0">🗑</button>
     </div>
@@ -3938,19 +4043,22 @@ function coefTxt(obj){
   const l=getLipCoef().toLocaleString('fr-FR');
   return`×${c} g/kg Prot · ×${l} g/kg Lip`;
 }
-function macrosHtml(dm,id){
-  const g=dayGoals(id);
+function macrosHtml(dm,ref){
+  const g=refGoals(ref);
   return`<div class="ma-item"><div class="ma-val pc">${Math.round(dm.P)}g</div><div class="ma-lbl">Protéines</div></div>
     <div class="ma-item"><div class="ma-val gc">${Math.round(g.G)}g</div><div class="ma-lbl">Glucides</div></div>
     <div class="ma-item"><div class="ma-val lc">${Math.round(dm.L)}g</div><div class="ma-lbl">Lipides</div></div>
-    <div class="ma-item"><div class="ma-val" style="color:${dayColorVar(id)}">${Math.round(g.kcal)}</div><div class="ma-lbl">Kcal ${dayById(id).short}</div></div>`;
+    <div class="ma-item"><div class="ma-val" style="color:${refColorVar(ref)}">${Math.round(g.kcal)}</div><div class="ma-lbl">Kcal ${_escV(ref.name)}</div></div>`;
 }
-function coefTotalHtml(id){return`${coefTxt(S.settings.objective)}<br>Total ${dayById(id).short} : ${Math.round(dayGoals(id).kcal)} kcal`;}
+function coefRefHtml(ref){
+  const u=calRefUsers(ref.id);
+  return`${coefTxt(S.settings.objective)} · ${u.length?'Utilisée par : '+u.map(d=>_escV(d.name)).join(', '):'Non utilisée'}`;
+}
 function refreshMacroBlocks(){
   const dm=calcDailyMacros();
-  dayList().forEach(d=>{
-    const box=document.getElementById('macros-auto-'+d.id);if(box)box.innerHTML=macrosHtml(dm,d.id);
-    const ct=document.getElementById('coef-txt-'+d.id);if(ct)ct.innerHTML=coefTotalHtml(d.id);
+  calRefs().forEach(r=>{
+    const box=document.getElementById('macros-auto-'+r.id);if(box)box.innerHTML=macrosHtml(dm,r);
+    const ct=document.getElementById('coef-txt-'+r.id);if(ct)ct.innerHTML=coefRefHtml(r);
   });
 }
 function renderSettings(){
@@ -3988,27 +4096,24 @@ function renderSettings(){
     </div>
   </div></div>
 
-  ${dayList().map(d=>`<div class="set-sec"><div class="set-title" style="color:${dayColorVar(d.id)}">Macros journalières ${d.name}</div>
-    <div class="card"><div class="macros-auto" id="macros-auto-${d.id}">${macrosHtml(dm,d.id)}</div>
-    <div style="padding:0 14px 12px;font-size:12px;color:var(--t3);line-height:1.6" id="coef-txt-${d.id}">${coefTotalHtml(d.id)}</div></div>
-  </div>`).join('\n\n  ')}
-
-  <div class="set-sec"><div class="set-title">Kcal journalières cibles</div><div class="card" style="padding:14px 16px">
-    <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:14px">
-      ${dayList().map(d=>`<div style="flex:1;min-width:120px">
-        <div style="font-size:12px;color:var(--t2);margin-bottom:6px">${dayDot(d.id)} ${d.name}</div>
-        <div style="display:flex;align-items:center;gap:6px">
-          <input id="inp-kcal-${d.id}" class="tgt-inp" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${n0(d.totalKcal)}" style="width:80px">
-          <span style="font-size:13px;color:var(--t2)">kcal</span>
-        </div>
-      </div>`).join('\n      ')}
+  <div class="set-sec"><div class="set-title">Références de calories</div>
+    ${calRefs().map(r=>`<div class="card">
+      <div class="ref-top">
+        <input id="ref-name-${r.id}" class="tgt-inp ref-name" type="text" maxlength="20" value="${_escV(r.name)}" aria-label="Nom de la référence">
+        <input id="ref-kcal-${r.id}" class="tgt-inp ref-kcal" type="text" inputmode="decimal" pattern="[0-9.,]*" value="${n0(r.kcal)}" aria-label="Kcal de la référence">
+        <span style="font-size:13px;color:var(--t2)">kcal</span>
+        <button class="ref-del" onclick="deleteCalRef('${r.id}')" aria-label="Supprimer la référence">🗑</button>
+      </div>
+      <div class="macros-auto" id="macros-auto-${r.id}">${macrosHtml(dm,r)}</div>
+      <div style="padding:0 14px 12px;font-size:12px;color:var(--t3);line-height:1.6" id="coef-txt-${r.id}">${coefRefHtml(r)}</div>
+    </div>`).join('')}
+    <button class="btn btn-full" style="min-height:40px" onclick="addCalRef()">＋ Nouvelle référence</button>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-blue" style="flex:1;min-height:40px" onclick="saveCalRefs()">Enregistrer</button>
+      <button class="btn" style="flex:1;min-height:40px" onclick="cancelCalRefs()">Annuler</button>
     </div>
-    <div style="display:flex;gap:8px">
-      <button class="btn btn-blue" style="flex:1;min-height:40px" onclick="saveTotalKcal()">Enregistrer</button>
-      <button class="btn" style="flex:1;min-height:40px" onclick="cancelTotalKcal()">Annuler</button>
-    </div>
-    <div style="font-size:11px;color:var(--t3);line-height:1.5;margin-top:8px">Les cibles kcal par repas se synchronisent automatiquement à l'enregistrement du plan habituel.</div>
-  </div></div>
+    <div style="font-size:11px;color:var(--t3);line-height:1.5;margin-top:8px;padding:0 2px">Les cibles kcal par repas se synchronisent automatiquement à l'enregistrement du plan habituel.</div>
+  </div>
 
   <div class="set-sec"><div class="set-title">Google Drive</div><div class="card"><div class="drive-box">
     <div class="drive-status${S.driveToken?' ok':''}">${S.driveToken?'✅ Connecté à Google Drive':'Non connecté'}</div>
@@ -4043,14 +4148,35 @@ function updSet(k,v){
 }
 // Les champs affichent « 3 000 » avec une espace insécable : sans ce nettoyage, la valeur serait lue 3
 function _lireKcal(v){return parseDecimal(String(v||'').replace(/\s/g,''));}   // \s couvre aussi les espaces insécables
-function saveTotalKcal(){
-  dayList().forEach(d=>{d.totalKcal=_lireKcal(document.getElementById('inp-kcal-'+d.id)?.value);});
-  saveLocal();
-  refreshMacroBlocks();
+// Re-rendu après ajout/suppression, sans perdre ce qui est tapé mais pas encore enregistré
+function _rerenderCalRefs(){
+  const tape={};
+  document.querySelectorAll('[id^="ref-name-"],[id^="ref-kcal-"]').forEach(el=>{if(el.value!==el.defaultValue)tape[el.id]=el.value;});
+  renderSettings();
+  Object.entries(tape).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v;});
 }
-function cancelTotalKcal(){
-  dayList().forEach(d=>{const el=document.getElementById('inp-kcal-'+d.id);if(el)el.value=n0(d.totalKcal);});
+function addCalRef(){
+  const cols=['green','orange','blue','purple'];const refs=calRefs();
+  refs.push({id:'cal_'+Date.now(),name:'Référence '+(refs.length+1),kcal:(refs[refs.length-1]||{}).kcal||2500,color:cols[refs.length%cols.length]});
+  saveLocal();_rerenderCalRefs();
 }
+function deleteCalRef(id){
+  const r=calRefById(id),users=calRefUsers(r.id);
+  if(calRefs().length<2){alert('Il faut garder au moins une référence de calories.');return;}
+  if(users.length){alert('« '+r.name+' » est utilisée par : '+users.map(d=>d.name).join(', ')+'. Choisis d\'abord une autre référence pour ces journées.');return;}
+  if(!confirm('Supprimer la référence « '+r.name+' » ?'))return;
+  S.settings.calRefs=calRefs().filter(x=>x.id!==r.id);
+  saveLocal();_rerenderCalRefs();
+}
+function saveCalRefs(){
+  calRefs().forEach(r=>{
+    const n=document.getElementById('ref-name-'+r.id),k=document.getElementById('ref-kcal-'+r.id);
+    if(n&&n.value.trim())r.name=n.value.trim().slice(0,20);
+    if(k)r.kcal=_lireKcal(k.value);
+  });
+  saveLocal();renderSettings();
+}
+function cancelCalRefs(){renderSettings();}
 function updTgt(day,i,f,v){
   const id=day==='on'?'ON':day==='off'?'OFF':day;
   const arr=dayTargets(id);
@@ -4374,9 +4500,11 @@ function _planRefs(){const o={};S.days.forEach(d=>{const v=localStorage.getItem(
 function _champsAncienFormat(planRefs){
   const on=S.days.find(d=>d.id==='ON'),off=S.days.find(d=>d.id==='OFF');
   return{
+    // la version « journées » précédente lit les kcal dans days : recopiés ICI seulement (le fichier), retirés à la relecture
+    days:S.days.map(d=>({...d,totalKcal:dayTotalKcal(d.id)})),
     mealsOn:on?.meals,mealsOff:off?.meals,
     planRefOn:planRefs.ON||null,planRefOff:planRefs.OFF||null,
-    settings:{...S.settings,targetsOn:on?.targets||[],targetsOff:off?.targets||[],totalKcalOn:on?.totalKcal||0,totalKcalOff:off?.totalKcal||0}
+    settings:{...S.settings,targetsOn:on?.targets||[],targetsOff:off?.targets||[],totalKcalOn:on?dayTotalKcal('ON'):0,totalKcalOff:off?dayTotalKcal('OFF'):0}
   };
 }
 async function drivePush(){
@@ -4423,10 +4551,11 @@ async function driveLoad(){
     if(localEmpty||driveTs>localTs||driveHasMoreContent){
       // Local vide (règle absolue), OU Drive plus récent → on applique ses données
       if(d.foods)S.foods=d.foods;if(d.history)S.history=d.history;
+      const refsLocales=S.settings.calRefs;
       if(d.settings)S.settings=d.settings;
       // Journées, nouveau ou ancien format. Sauvegarde sans aucune donnée de journée → on garde les journées locales
       if(d.days||d.mealsOn||d.mealsOff)_applyDaysFrom(d,d.settings||S.settings);
-      else _stripLegacyDayFields(S.settings);
+      else{_stripLegacyDayFields(S.settings);if(!S.settings.calRefs)S.settings.calRefs=refsLocales;_migrateCalRefs();_migrateHistoryCals();}
       if(d.photoMonths)S.photoMonths=d.photoMonths;
       if(d.recettes)S.recettes=d.recettes;
       if(d.brouillon!==undefined){S.brouillon=d.brouillon;localStorage.setItem('fv_brouillon',JSON.stringify(S.brouillon));}
