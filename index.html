@@ -300,7 +300,7 @@ body:has(#clip-bar):not(:has(.day-sheet)) #meal-del-toast,body:has(#clip-bar):no
 @media (max-width:339px){.pl-hero .tile .V small{flex-basis:100%}}
 
 /* ─── BARRE ÉPINGLÉE (apparaît quand la carte héros est sortie de l'écran) ─── */
-.pl-mini{position:fixed;top:0;left:0;right:0;transform:translateY(-110%);transition:transform var(--pl-dur) var(--pl-ease);background:var(--pl-black);padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));z-index:90;border-bottom:1px solid var(--pl-line)}
+.pl-mini{position:fixed;top:0;left:0;right:0;transform:translateY(-110%);transition:transform var(--pl-dur) var(--pl-ease);background:var(--pl-black);padding:calc(env(safe-area-inset-top,0px) + 18px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));z-index:90;border-bottom:1px solid var(--pl-line)}
 .pl-mini.on{transform:translateY(0)}
 .pl-mini .grid{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));gap:clamp(8px,3vw,12px)}
 .pl-mini .mx{min-width:0}
@@ -593,6 +593,7 @@ body:has(#clip-bar):not(:has(.day-sheet)) #meal-del-toast,body:has(#clip-bar):no
 .brouillon-init-btn{height:56px;padding:0 16px;border-radius:99px;border:1.5px solid var(--pl-bone);background:transparent;color:var(--pl-bone);font-size:16px;font-weight:800;font-family:inherit;cursor:pointer}
 .brouillon-init-btn:active{background:var(--pl-bone);color:var(--pl-black)}
 .brouillon-footer{padding:14px 0 4px;display:block}
+.brouillon-footer .dw-btn{margin-top:0;margin-bottom:10px}
 .brouillon-reset-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:46px;border:0;border-radius:99px;background:var(--pl-danger-soft);color:var(--pl-danger);font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
 .brouillon-reset-btn .pl-i{width:18px;height:18px;vertical-align:baseline}
 .recette-filter-row{display:flex;gap:8px;margin-bottom:14px}
@@ -2891,7 +2892,7 @@ function _fillDaySheet(id,titre,corps,sous){
   const box=document.querySelector('#'+id+' .day-sheet-in');
   if(box)box.innerHTML=`<div class="day-sheet-hdr"><div class="dsh-t"><b>${titre}</b>${sous?`<small>${sous}</small>`:''}</div><button class="day-sheet-x" onclick="closeDaySheet('${id}')" aria-label="Fermer">${ICO('fermer')}</button></div>${corps}`;
 }
-function closeDaySheet(id){document.getElementById(id)?.remove();if(id==='day-wizard')_dw=null;}
+function closeDaySheet(id){document.getElementById(id)?.remove();if(id==='day-wizard')_dw=null;if(id==='day-from-brouillon')_dfb=null;}
 // Re-rend Aujourd'hui (ou le Brouillon) sans perdre les repas ouverts ni la position de défilement
 function _rafraichirAujourdhui(){
   if(S.activeTab!=='today')return;
@@ -3218,6 +3219,51 @@ function resetBrouillon(){
     renderBrouillon();
   },'Vider');
 }
+
+// ── « Enregistrer comme journée » : le Brouillon est copié dans une NOUVELLE journée, il n'est pas modifié ──
+let _dfb=null;   // état de la feuille : {name, refId}
+function _brouillonRefId(){
+  const b=S.brouillon,base=S.days.find(d=>d.id===b.base);
+  if(base)return base.calRefId;                                        // journée de base encore là : SA référence
+  return calRefs().some(r=>r.id===b.baseCalRefId)?b.baseCalRefId:calRefs()[0].id;   // sinon celle gardée par le Brouillon
+}
+function openDayFromBrouillon(){
+  if(!S.brouillon||!S.brouillon.meals.length)return;
+  document.activeElement?.blur?.();
+  _dfb={name:'',refId:_brouillonRefId()};
+  _openDaySheet('day-from-brouillon');_drawDayFromBrouillon();
+}
+function _dfbOk(){return!!_dfb&&!!_dfb.name.trim()&&!_dayNameTaken(_dfb.name);}
+function _dfbCheck(){
+  const b=document.getElementById('dfb-create');if(!b)return;
+  const err=document.getElementById('dfb-name-err');
+  if(err)err.textContent=_dfb.name.trim()&&_dayNameTaken(_dfb.name)?'Une journée porte déjà ce nom.':'';
+  b.disabled=!_dfbOk();
+}
+function _drawDayFromBrouillon(){
+  const w=_dfb;if(!w||!S.brouillon)return;
+  const n=S.brouillon.meals.length,k=brouillonTotals().tK;
+  _fillDaySheet('day-from-brouillon','Enregistrer comme journée',`
+    <div class="dw-mini" style="margin:6px 0 14px">Le contenu du brouillon (${n} repas · ${n0(k)} kcal) devient une journée officielle. Le brouillon reste tel quel.</div>
+    <label class="dw-label" for="dfb-name">Nom de la journée</label>
+    <input id="dfb-name" class="dw-in" type="text" maxlength="20" autocomplete="off" placeholder="Ex. Jour muscu" value="${_escV(w.name)}" oninput="_dfb.name=this.value;_dfbCheck()">
+    <div class="dw-err" id="dfb-name-err"></div>
+    <div class="dw-label">Sur quelles calories se base cette journée ?</div>
+    <div class="dw-chips">${calRefs().map(r=>`<button class="dw-chip${w.refId===r.id?' on':''}" onclick="_dfb.refId='${r.id}';_drawDayFromBrouillon()">${_escV(r.name)}<small>${n0(r.kcal)} kcal</small></button>`).join('')}</div>
+    <button class="dw-btn" id="dfb-create" onclick="_dfbCreate()">Créer la journée</button>
+    <button class="dw-btn ghost" onclick="closeDaySheet('day-from-brouillon')">Annuler</button>`);
+  attachDecimalFix();_dfbCheck();
+}
+function _dfbCreate(){
+  const w=_dfb;if(!w||!S.brouillon||!_dfbOk())return;
+  const name=w.name.trim().slice(0,20),stamp=Date.now();
+  const d={id:'d_'+stamp,name,short:name,icon:'🏋️',color:nextFreeDayColor(),calRefId:w.refId,targets:[],
+    meals:S.brouillon.meals.map((m,i)=>({id:'m'+stamp+'_'+i,name:m.name,icon:m.icon,lines:dc(m.lines)}))};
+  S.days.push(d);                    // S.dayType et le Brouillon ne bougent pas
+  saveLocal();                       // UNE seule écriture : ↩︎ retire la journée d'un coup
+  closeDaySheet('day-from-brouillon');
+  _showDayNewToast('Journée « '+name+' » créée');
+}
 function brouillonTotals(){
   if(!S.brouillon)return{tK:0,tP:0,tG:0,tL:0};
   let tK=0,tP=0,tG=0,tL=0;
@@ -3461,6 +3507,7 @@ function renderBrouillon(){
     </div></div></div>`;
   });
   html+=`<div class="brouillon-footer">
+    <button class="dw-btn" id="dfb-open" onclick="openDayFromBrouillon()"${meals.length?'':' disabled'}>${ICO('valider')} Enregistrer comme journée</button>
     <button class="brouillon-reset-btn" onclick="resetBrouillon()">${ICO('supprimer')} Vider le brouillon</button>
   </div><div class="scroll-end"></div>`;
   const _open=new Set([...document.querySelectorAll('#tab-today .meal-card.open')].map(el=>el.id.replace('meal-','')));
