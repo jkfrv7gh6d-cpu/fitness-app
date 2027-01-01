@@ -890,14 +890,31 @@ select.st-num{display:block;width:172px;padding:0 36px 0 12px;font-weight:700;te
 .st-drv.off{padding:0 14px;background:var(--pl-ink-2);color:var(--pl-mute)}
 .st-drv .pl-i{width:18px;height:18px;vertical-align:baseline}
 @media (max-width:359px){.st-rtop{flex-wrap:wrap}.st-rn{flex:1 1 100%}.st-rk{flex:1 1 0}}
-/* bandeau Drive */
-#drive-banner{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;z-index:9999;display:flex;align-items:center;gap:12px;width:min(calc(100% - 32px),398px);padding:10px 16px 10px 10px;border:1px solid var(--pl-line);border-radius:20px;background:var(--pl-ink-2);box-shadow:0 6px 24px rgba(0,0,0,.55);transform:translateX(-50%);animation:plDbnIn .36s var(--pl-ease)}
-@keyframes plDbnIn{from{transform:translate(-50%,-220%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+/* témoin de synchro (carte Google Drive) */
+.st-sync{margin:-4px 0 12px;text-align:center;font-size:12px;font-weight:700;color:var(--pl-mute)}
+/* bandeau « Drive déconnecté » : permanent, au-dessus de la barre de navigation, tout entier est un bouton.
+   z-index 950 dans #app : au-dessus du contenu des onglets, sous la barre du bas, les messages et la navigation ;
+   les feuilles, sélecteurs et dialogues (hors de #app) le recouvrent. */
+#drive-banner{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 8px + 64px + 10px);left:50%;z-index:950;cursor:pointer;-webkit-user-select:none;user-select:none;display:flex;align-items:center;gap:12px;width:min(calc(100% - 32px),398px);padding:10px 16px 10px 10px;border:1px solid var(--pl-line);border-radius:20px;background:var(--pl-ink-2);box-shadow:0 6px 24px rgba(0,0,0,.55);transform:translateX(-50%);animation:plDbnIn .36s var(--pl-ease)}
+@keyframes plDbnIn{from{transform:translate(-50%,28px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+#drive-banner:active{background:var(--pl-ink-3)}
+#drive-banner:focus-visible{outline:2px solid var(--pl-lime);outline-offset:2px}
 #drive-banner .ib{display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;border-radius:14px;background:var(--pl-lime-soft);color:var(--pl-lime)}
 #drive-banner .ib .pl-i{width:22px;height:22px;vertical-align:baseline}
 #drive-banner .tx{min-width:0}
 #drive-banner b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em;color:var(--pl-bone)}
 #drive-banner small{display:block;margin-top:1px;font-size:12px;font-weight:700;color:var(--pl-mute)}
+/* bandeau affiché (--dbh = sa hauteur) : tout ce qui est en bas remonte, rien n'est caché */
+#app:has(#clip-bar) #drive-banner{bottom:calc(env(safe-area-inset-bottom,0px) + 146px)}
+#app.drive-lost .tab-content{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 96px + var(--dbh,62px) + 10px)}
+#app.drive-lost:has(#clip-bar) #tab-today{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 158px + var(--dbh,62px) + 10px)}
+#app.drive-lost~.fab{bottom:calc(env(safe-area-inset-bottom,0px) + 92px + var(--dbh,62px))}
+#app.drive-lost .undo-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 90px + var(--dbh,62px))}
+#app.drive-lost:has(#tab-foods.active) .undo-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 156px + var(--dbh,62px))}
+#app.drive-lost:has(#clip-bar) .undo-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 154px + var(--dbh,62px))}
+body:not(:has(.day-sheet)) #app.drive-lost~#day-del-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 90px + var(--dbh,62px))}
+body:has(#clip-bar):not(:has(.day-sheet)) #app.drive-lost~#day-del-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 154px + var(--dbh,62px))}
+body:not(:has(.day-sheet)) #app.drive-lost:has(#tab-foods.active)~#day-del-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 156px + var(--dbh,62px))}
 
 /* ─── DIALOGUE (Pulse 8b) ─── */
 #modal-confirm{z-index:10000;align-items:center;padding:24px}
@@ -5093,7 +5110,7 @@ async function loadPhotos(){
   // Mettre à jour les vignettes et compteurs de chaque mois
   S.photoMonths.forEach(k=>refreshMonthHeader(k));
 }
-function saveNote(k,v){const n=JSON.parse(localStorage.getItem('fv_notes')||'{}');n[k]=v;localStorage.setItem('fv_notes',JSON.stringify(n))}
+function saveNote(k,v){const n=JSON.parse(localStorage.getItem('fv_notes')||'{}');n[k]=v;localStorage.setItem('fv_notes',JSON.stringify(n));schedSync()}
 function loadNotes(){const notes=JSON.parse(localStorage.getItem('fv_notes')||'{}');Object.entries(notes).forEach(([k,v])=>{const el=document.getElementById('mn-'+k);if(el)el.value=v})}
 
 let _chartSel=null;   // date du point touché ; null = le plus récent (affichage seulement)
@@ -5429,16 +5446,7 @@ function renderSettings(){
   </div>
 
   <div class="st-t">Google Drive</div>
-  <div class="st-card pad">
-    <div class="st-drv${S.driveToken?'':' off'}">${S.driveToken?ICO('valider')+'Connecté à Google Drive':'Non connecté'}</div>
-    <div class="st-stack">
-      ${S.driveToken
-        ?`<button class="st-big soft" id="btn-sync" onclick="syncAndVerify()">${ICO('synchro')}Synchroniser maintenant</button>
-          <button class="st-ghost" onclick="driveDisco()">Déconnexion</button>`
-        :`<button class="st-big" onclick="driveConnect()">${ICO('synchro')}Se connecter avec Google</button>`}
-    </div>
-    <div class="st-hint st-c">${S.driveToken?'Sync auto · Photos envoyées sur Drive':'Sync auto · Photos stockées localement (connectez Drive pour les sauvegarder)'}</div>
-  </div>
+  <div class="st-card pad" id="st-drive">${_driveCardHtml()}</div>
 
   <div class="st-t">Stockage</div>
   <div class="st-card pad">
@@ -5527,7 +5535,7 @@ function saveAndSyncCoefs(){
   }
 }
 function exportData(){const blob=new Blob([JSON.stringify({foods:S.foods,history:S.history,settings:S.settings,days:S.days,photoMonths:S.photoMonths,recettes:S.recettes},null,2)],{type:'application/json'});const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(blob),download:`fitness_${S.todayDate}.json`});a.click();URL.revokeObjectURL(a.href)}
-function resetData(){showConfirm('Réinitialiser TOUTES les données ?',()=>{localStorage.clear();loadLocal();initPlanReference();_undoReset();renderTab(S.activeTab)},'Réinitialiser')}
+function resetData(){showConfirm('Réinitialiser TOUTES les données ?',()=>{localStorage.clear();loadLocal();initPlanReference();_undoReset();renderTab(S.activeTab);_driveIsLost=false;driveStatusRefresh()},'Réinitialiser')}
 
 async function updateCacheSizeDisplay(){
   const el=document.getElementById('cache-size-display');
@@ -5549,19 +5557,115 @@ async function onClearCache(){
 }
 
 // ─── GOOGLE DRIVE ────────────────────────────────────────────────────────────
-const gsi=document.createElement('script');
-gsi.src='https://accounts.google.com/gsi/client';
-gsi.onload=()=>{gsiReady=true;checkDriveConnectionOnStart();};
-document.head.appendChild(gsi);
+// Sans réseau au lancement, le script Google est redemandé au retour du réseau ou au premier plan.
+let _gsiLoading=false;
+function loadGsi(){
+  if(gsiReady||_gsiLoading)return;
+  _gsiLoading=true;
+  const s=document.createElement('script');
+  s.src='https://accounts.google.com/gsi/client';
+  s.onload=()=>{gsiReady=true;_gsiLoading=false;checkDriveConnectionOnStart();};
+  s.onerror=()=>{_gsiLoading=false;s.remove();};   // pas de réseau : on réessaiera
+  document.head.appendChild(s);
+}
+loadGsi();
+
+// ─── « À ENVOYER » ───────────────────────────────────────────────────────────
+// fv_drive_dirty : des modifications locales ne sont pas confirmées par Drive. fv_drive_last_ok : dernier envoi ou
+// restauration réussi. Ces deux clés ne sont ni dans l'export JSON ni dans le fichier Drive.
+let _syncSeq=0,_pushBusy=false,_pushAgain=false,_retryN=0,_retryT=null;
+let _driveIsLost=false;   // vrai après un renouvellement échoué ou un jeton refusé
+// Le script Google peut arriver avant la fin de la lecture des données : le jeton enregistré n'est alors pas encore en mémoire
+let _donneesPretes;const _donneesChargees=new Promise(r=>_donneesPretes=r);
+function _isDirty(){return localStorage.getItem('fv_drive_dirty')==='1';}
+function _markDirty(){try{localStorage.setItem('fv_drive_dirty','1');}catch(e){} _syncSeq++;_retryN=0;driveStatusRefresh();}
+// fv_drive_base : « id du fichier|lastSaved » de la dernière version que CE téléphone a envoyée à Drive ou reçue de lui
+function _markClean(seq,ts){                    // seq = valeur de _syncSeq prise AU DÉBUT de l'envoi ; ts = lastSaved envoyé
+  if(S.driveFileId&&ts)localStorage.setItem('fv_drive_base',S.driveFileId+'|'+ts);
+  if(seq===_syncSeq)localStorage.removeItem('fv_drive_dirty');   // modifié pendant l'envoi : reste « à envoyer »
+  localStorage.setItem('fv_drive_last_ok',String(Date.now()));
+  _retryN=0;driveStatusRefresh();
+}
+// Réessais réseau : 3 au maximum (30 s, 2 min, 5 min)
+function _scheduleRetry(){
+  if(_retryT||_retryN>=3)return;
+  const d=[30000,120000,300000][_retryN++];
+  _retryT=setTimeout(()=>{_retryT=null;
+    if(_isDirty()&&S.driveToken&&navigator.onLine)drivePush();},d);
+}
+function _driveRefused(e){return/HTTP 40[13]\b/.test((e&&e.message)||'');}
+function _driveFailed(e){if(_driveRefused(e))_driveSetLost();else _scheduleRetry();}
+
+// ─── CONNEXION PERDUE : bandeau et carte des Paramètres ──────────────────────
+function _driveSetLost(){                       // renouvellement échoué, ou Google répond 401/403
+  localStorage.setItem('fv_drive_token_time','0');
+  S.driveToken=null;_driveIsLost=true;driveStatusRefresh();
+}
+function _fmtSync(){
+  const t=parseInt(localStorage.getItem('fv_drive_last_ok')||'0');
+  if(!t)return'Synchro à jour';
+  const d=new Date(t),p=x=>String(x).padStart(2,'0'),h=p(d.getHours())+':'+p(d.getMinutes());
+  return'Synchro à jour · '+(d.toDateString()===new Date().toDateString()?h:`le ${p(d.getDate())}/${p(d.getMonth()+1)} à ${h}`);
+}
+function _driveCardHtml(){
+  if(localStorage.getItem('driveConnected')==='true'&&(_driveIsLost||!S.driveToken))return`
+    <div class="st-drv off">Connexion à renouveler</div>
+    <div class="st-stack"><button class="st-big" onclick="driveConnect()">${ICO('synchro')}Reconnecter Google Drive</button></div>
+    <div class="st-hint st-c">Tes données restent sur ce téléphone et partiront dès la reconnexion.</div>`;
+  if(!S.driveToken)return`
+    <div class="st-drv off">Non connecté</div>
+    <div class="st-stack"><button class="st-big" onclick="driveConnect()">${ICO('synchro')}Se connecter avec Google</button></div>
+    <div class="st-hint st-c">Sync auto · Photos stockées localement (connectez Drive pour les sauvegarder)</div>`;
+  return`
+    <div class="st-drv">${ICO('valider')}Connecté à Google Drive</div>
+    <div class="st-sync">${_isDirty()?'Modifications en attente d\'envoi':_fmtSync()}</div>
+    <div class="st-stack">
+      <button class="st-big soft" id="btn-sync" onclick="syncAndVerify()">${ICO('synchro')}Synchroniser maintenant</button>
+      <button class="st-ghost" onclick="driveDisco()">Déconnexion</button>
+    </div>
+    <div class="st-hint st-c">Sync auto · Photos envoyées sur Drive</div>`;
+}
+// Mise à jour SUR PLACE (jamais renderSettings ici : une saisie en cours dans les Paramètres serait effacée)
+function driveStatusRefresh(){
+  const app=document.getElementById('app');
+  const show=_driveIsLost&&navigator.onLine&&localStorage.getItem('driveConnected')==='true';
+  let b=document.getElementById('drive-banner');
+  if(show){
+    if(!b){
+      b=document.createElement('div');b.id='drive-banner';
+      b.setAttribute('role','button');b.tabIndex=0;
+      b.onclick=()=>driveConnect();             // le toucher autorise Google à ouvrir sa fenêtre sur iPhone
+      b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();driveConnect();}};
+      app.appendChild(b);
+    }
+    const sous=_isDirty()?'Modifications en attente · touche pour reconnecter':'Touche pour reconnecter';
+    if(b.dataset.sous!==sous){b.dataset.sous=sous;b.innerHTML=`<span class="ib">${ICO('alerte')}</span><span class="tx"><b>Drive déconnecté</b><small>${sous}</small></span>`;}
+    document.documentElement.style.setProperty('--dbh',b.offsetHeight+'px');
+  }else b?.remove();
+  app.classList.toggle('drive-lost',show);
+  const card=document.getElementById('st-drive');
+  if(card){const h=_driveCardHtml();if(card._h!==h){card._h=h;card.innerHTML=h;}}
+}
+window.addEventListener('resize',driveStatusRefresh);
 
 function driveConnect(){
-  if(!gsiReady){plAlert('Bibliothèque Google non chargée.');return;}
+  if(!gsiReady){loadGsi();plAlert('Google n\'est pas joignable pour l\'instant (pas de réseau ?). Réessaie dans un instant.');return;}
+  const rate=()=>plAlert('Connexion à Google annulée ou bloquée. Réessaie.');
   google.accounts.oauth2.initTokenClient({
     client_id:GOOGLE_CLIENT_ID,scope:DRIVE_SCOPE,
-    callback:r=>{if(r.access_token){S.driveToken=r.access_token;localStorage.setItem('fv_drive_token',r.access_token);localStorage.setItem('fv_drive_token_time',String(Date.now()));localStorage.setItem('driveConnected','true');driveLoad();if(S.activeTab==='settings')renderSettings();}}
+    callback:async r=>{
+      if(!r.access_token){rate();return;}
+      S.driveToken=r.access_token;localStorage.setItem('fv_drive_token',r.access_token);localStorage.setItem('fv_drive_token_time',String(Date.now()));localStorage.setItem('driveConnected','true');
+      _driveIsLost=false;driveStatusRefresh();
+      await driveLoad();                        // renvoie aussi les modifications locales plus récentes
+      processPendingPhotoUploads();
+      driveStatusRefresh();
+      if(S.activeTab==='settings')renderSettings();
+    },
+    error_callback:rate                         // fenêtre Google fermée ou bloquée
   }).requestAccessToken();
 }
-function driveDisco(){S.driveToken=null;S.driveFileId=null;localStorage.removeItem('fv_drive_token');localStorage.removeItem('fv_drive_token_time');localStorage.removeItem('driveConnected');if(S.activeTab==='settings')renderSettings();}
+function driveDisco(){S.driveToken=null;S.driveFileId=null;localStorage.removeItem('fv_drive_token');localStorage.removeItem('fv_drive_token_time');localStorage.removeItem('driveConnected');localStorage.removeItem('fv_drive_base');_driveIsLost=false;driveStatusRefresh();if(S.activeTab==='settings')renderSettings();}
 
 // ─── RENOUVELLEMENT SILENCIEUX DU TOKEN (expire au bout d'1h) ─────────────────
 function isGoogleTokenExpired(){
@@ -5586,6 +5690,7 @@ function silentTokenRefresh(){
           localStorage.setItem('fv_drive_token',r.access_token);
           localStorage.setItem('fv_drive_token_time',String(Date.now()));
           localStorage.setItem('driveConnected','true');
+          _driveIsLost=false;driveStatusRefresh();
           finish(true);
         },
         error_callback:()=>finish(false)
@@ -5599,60 +5704,52 @@ function ensureValidGoogleToken(){
   if(!isGoogleTokenExpired())return Promise.resolve(true);
   return silentTokenRefresh();
 }
-function updateDriveStatusUI(connected){
-  if(!connected)S.driveToken=null;
-  if(S.activeTab==='settings')renderSettings();
-}
-function showDisconnectedBanner(){
-  if(document.getElementById('drive-banner'))return;
-  const banner=document.createElement('div');
-  banner.id='drive-banner';
-  banner.setAttribute('role','status');
-  banner.innerHTML=`<span class="ib">${ICO('alerte')}</span><span class="tx"><b>Non connecté à Google Drive</b><small>Données sauvegardées localement</small></span>`;
-  document.body.appendChild(banner);
-  setTimeout(()=>banner.remove(),4000);
+// Renouvellement au démarrage / retour au premier plan / retour du réseau : un échec = connexion perdue
+async function _driveRenew(){
+  await _donneesChargees;
+  if(S.driveToken&&!isGoogleTokenExpired())return true;   // jeton de moins de 3400 s : on le garde
+  const avant=localStorage.getItem('fv_drive_token_time');
+  if(await silentTokenRefresh())return true;
+  // pas une perte si on est hors ligne, ou si un jeton a été obtenu entre-temps par un autre chemin
+  if(navigator.onLine&&localStorage.getItem('fv_drive_token_time')===avant)_driveSetLost();
+  return false;
 }
 async function checkDriveConnectionOnStart(){
-  const wasDriveConnected=localStorage.getItem('driveConnected')==='true';
-  if(!wasDriveConnected)return;
+  if(localStorage.getItem('driveConnected')!=='true')return;
   try{
-    const refreshed=await silentTokenRefresh();
-    if(refreshed){
-      updateDriveStatusUI(true);
+    if(await _driveRenew()){
       // Toujours tirer/comparer avec Drive au lancement (surtout après une mise à
-      // jour de l'app ou une réinstallation où le local peut être vide/par défaut)
+      // jour de l'app ou une réinstallation où le local peut être vide/par défaut).
+      // driveLoad renvoie aussi ce qui était « à envoyer » quand le local est plus récent.
       await driveLoad();
       processPendingPhotoUploads();
-    }else{
-      updateDriveStatusUI(false);
-      showDisconnectedBanner();
     }
-  }catch(e){
-    updateDriveStatusUI(false);
-    showDisconnectedBanner();
-  }
+  }catch(e){console.warn('Drive start:',e);_driveSetLost();}
 }
 // Re-synchronise depuis Drive quand l'app reprend le premier plan (switch Safari ↔ raccourci).
 // Limitée à une fois toutes les 30 secondes pour ne pas surcharger l'API.
 let _lastVisibilityLoad=0;
 document.addEventListener('visibilitychange',async()=>{
   if(document.visibilityState!=='visible')return;
-  if(!S.driveToken||isGoogleTokenExpired())return;
+  if(!gsiReady){if(navigator.onLine)loadGsi();return;}
+  if(localStorage.getItem('driveConnected')!=='true')return;
+  const valide=!!S.driveToken&&!isGoogleTokenExpired();
+  if(!valide&&!navigator.onLine)return;
   const now=Date.now();
-  if(now-_lastVisibilityLoad<30000)return;
+  if(now-_lastVisibilityLoad<30000){if(valide&&_isDirty())drivePush();return;}
   _lastVisibilityLoad=now;
-  await driveLoad();
+  if(valide)await driveLoad();
+  else if(await _driveRenew()){await driveLoad();processPendingPhotoUploads();}
 });
 window.addEventListener('online',async()=>{
-  const wasDriveConnected=localStorage.getItem('driveConnected')==='true';
-  if(!wasDriveConnected)return;
-  const refreshed=await silentTokenRefresh();
-  if(refreshed){
-    updateDriveStatusUI(true);
+  if(!gsiReady){loadGsi();return;}               // le script relancera toute la vérification
+  if(localStorage.getItem('driveConnected')!=='true')return;
+  if(await _driveRenew()){
     await driveLoad();
     processPendingPhotoUploads();
   }
 });
+window.addEventListener('offline',()=>driveStatusRefresh());   // hors ligne : pas de bandeau
 // Bouton "Réessayer" après une session expirée : force une reconnexion propre
 // (avec popup de consentement) puis relance la sync automatiquement.
 function handleReconnectAndRetry(){
@@ -5664,6 +5761,8 @@ function handleReconnectAndRetry(){
         S.driveToken=r.access_token;
         localStorage.setItem('fv_drive_token',r.access_token);
         localStorage.setItem('fv_drive_token_time',String(Date.now()));
+        localStorage.setItem('driveConnected','true');
+        _driveIsLost=false;driveStatusRefresh();
         syncAndVerify();
       }else{
         showSyncModal('error',{reason:'Reconnexion à Google Drive annulée ou échouée.',showReconnect:true});
@@ -5673,6 +5772,7 @@ function handleReconnectAndRetry(){
 }
 async function driveFindFile(){
   const r=await fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%22fitness_data.json%22&fields=files(id)',{headers:{Authorization:'Bearer '+S.driveToken}});
+  if(!r.ok)throw new Error(`HTTP ${r.status}`);   // une erreur n'est jamais « aucun fichier »
   const d=await r.json();return d.files?.[0]?.id||null;
 }
 
@@ -5805,8 +5905,13 @@ function _planRefs(){const o={};S.days.forEach(d=>{const v=localStorage.getItem(
 async function drivePush(){
   if(!S.driveToken)return null;
   if(isLocalDataEmpty()){console.warn('Drive push annulé : données locales vides/par défaut.');return null;}
+  if(!navigator.onLine)return null;                    // reste « à envoyer », repart au retour du réseau
+  if(_pushBusy){_pushAgain=true;return null;}          // jamais deux envois en même temps
+  _pushBusy=true;
+  const seq=_syncSeq;
+  try{
   const tokenOK=await ensureValidGoogleToken();
-  if(!tokenOK){console.warn('Drive push annulé : token Google expiré, renouvellement échoué.');return null;}
+  if(!tokenOK){console.warn('Drive push annulé : token Google expiré, renouvellement échoué.');if(isGoogleTokenExpired())_driveSetLost();return null;}
   const lastSaved=parseInt(localStorage.getItem('fv_lastSaved')||'0');
   const photoRefs=JSON.parse(localStorage.getItem('fv_photo_refs')||'{}');
   const notes=JSON.parse(localStorage.getItem('fv_notes')||'{}');
@@ -5814,19 +5919,23 @@ async function drivePush(){
   const lipCoef=localStorage.getItem('lipCoef')?parseFloat(localStorage.getItem('lipCoef')):null;
   const planRefs=_planRefs();
   const body=JSON.stringify({foods:S.foods,history:S.history,settings:S.settings,days:S.days,dayType:S.dayType,photoMonths:S.photoMonths,recettes:S.recettes,brouillon:S.brouillon,photoRefs,notes,macroCoefs,lipCoef,planRefs,lastSaved});
-  try{
     let fid=S.driveFileId||await driveFindFile();
-    let resp;
-    if(fid){
-      resp=await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fid}?uploadType=media&fields=id`,{method:'PATCH',headers:{Authorization:'Bearer '+S.driveToken,'Content-Type':'application/json'},body});
-    }else{
-      const m=await(await fetch('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{Authorization:'Bearer '+S.driveToken,'Content-Type':'application/json'},body:JSON.stringify({name:'fitness_data.json',parents:['appDataFolder']})})).json();
-      fid=m.id;S.driveFileId=fid;
-      resp=await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fid}?uploadType=media&fields=id`,{method:'PATCH',headers:{Authorization:'Bearer '+S.driveToken,'Content-Type':'application/json'},body});
+    if(!fid){
+      const c=await fetch('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{Authorization:'Bearer '+S.driveToken,'Content-Type':'application/json'},body:JSON.stringify({name:'fitness_data.json',parents:['appDataFolder']})});
+      if(!c.ok)throw new Error(`HTTP ${c.status}`);
+      fid=(await c.json()).id;
     }
-    if(!resp.ok)return null;
-    return await resp.json(); // {id,...} — confirmation officielle de l'upload par Drive
-  }catch(e){console.warn('Drive push:',e);return null}
+    S.driveFileId=fid;
+    const resp=await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fid}?uploadType=media&fields=id`,{method:'PATCH',headers:{Authorization:'Bearer '+S.driveToken,'Content-Type':'application/json'},body});
+    if(!resp.ok)throw new Error(`HTTP ${resp.status}`);
+    const result=await resp.json(); // {id,...} — confirmation officielle de l'upload par Drive
+    _markClean(seq,lastSaved);
+    return result;
+  }catch(e){console.warn('Drive push:',e);_driveFailed(e);return null}
+  finally{
+    _pushBusy=false;
+    if(_pushAgain){_pushAgain=false;drivePush();}
+  }
 }
 async function driveLoad(){
   if(!S.driveToken)return;
@@ -5838,12 +5947,22 @@ async function driveLoad(){
       return;
     }
     S.driveFileId=fid;
-    const d=await(await fetch(`https://www.googleapis.com/drive/v3/files/${fid}?alt=media`,{headers:{Authorization:'Bearer '+S.driveToken}})).json();
+    const resp=await fetch(`https://www.googleapis.com/drive/v3/files/${fid}?alt=media`,{headers:{Authorization:'Bearer '+S.driveToken}});
+    if(!resp.ok)throw new Error(`HTTP ${resp.status}`);   // lecture en échec : on n'applique rien
+    const d=await resp.json();
     const driveTs=d?.lastSaved||0;
     const localTs=parseInt(localStorage.getItem('fv_lastSaved')||'0');
     const localEmpty=isLocalDataEmpty();
     const driveHasMoreContent=(d.recettes||[]).length>(S.recettes||[]).length||(d.history||[]).length>(S.history||[]).length;
-    if(localEmpty||driveTs>localTs||driveHasMoreContent){
+    // Drive est exactement dans l'état que ce téléphone y a laissé (ou qu'il en a reçu) : personne d'autre n'a écrit
+    // depuis, donc ce que contient le téléphone est la version la plus récente — même s'il y manque une recette ou une semaine supprimée.
+    let driveInchange=false;
+    try{
+      const [bid,bts]=(localStorage.getItem('fv_drive_base')||'').split('|');
+      driveInchange=!!bid&&bid===fid&&parseInt(bts)===driveTs&&driveTs>0&&localTs>=driveTs;
+    }catch(e){}
+    const localGagne=driveInchange&&!localEmpty;
+    if(!localGagne&&(localEmpty||driveTs>localTs||driveHasMoreContent)){
       // Local vide (règle absolue), OU Drive plus récent → on applique ses données
       if(d.foods)S.foods=d.foods;if(d.history)S.history=d.history;
       const refsLocales=S.settings.calRefs;
@@ -5864,17 +5983,22 @@ async function driveLoad(){
         if(d.planRefOff)localStorage.setItem(planRefKey('OFF'),JSON.stringify(d.planRefOff));
       }
       saveLocalFromDrive(driveTs);
+      if(driveTs)localStorage.setItem('fv_drive_base',fid+'|'+driveTs);
+      localStorage.removeItem('fv_drive_dirty');localStorage.setItem('fv_drive_last_ok',String(Date.now()));driveStatusRefresh();
       _undoReset();
       renderTab(S.activeTab);
       console.log(localEmpty?'Données restaurées depuis Google Drive (local vide)':driveHasMoreContent?'Données restaurées depuis Google Drive (contenu plus riche)':'Données restaurées depuis Google Drive (plus récentes)');
     }else{
       // Local plus récent ou égal, et non vide → on garde le local et on réuploade
       drivePush();
-      console.log('Données locales conservées (plus récentes). Upload vers Drive.');
+      console.log(localGagne?'Données locales conservées (Drive inchangé depuis le dernier échange de ce téléphone). Upload vers Drive.':'Données locales conservées (plus récentes). Upload vers Drive.');
     }
-  }catch(e){console.warn('Drive load:',e)}
+  }catch(e){
+    console.warn('Drive load:',e);
+    if(_driveRefused(e)||_isDirty())_driveFailed(e);
+  }
 }
-function schedSync(){if(!S.driveToken)return;clearTimeout(S.syncTimer);S.syncTimer=setTimeout(drivePush,2000)}
+function schedSync(){_markDirty();if(!S.driveToken)return;clearTimeout(S.syncTimer);S.syncTimer=setTimeout(drivePush,2000)}
 
 // ─── SYNC MANUELLE AVEC VÉRIFICATION ──────────────────────────────────────────
 function showSyncModal(state,data){
@@ -5914,6 +6038,7 @@ function closeSyncModal(){document.getElementById('sync-modal-overlay').style.di
 // n'est pas touché, il garde son comportement silencieux existant.
 async function drivePushVerified(){
   if(!S.driveToken)throw new Error('non connecté');
+  const seq=_syncSeq;
   const lastSaved=Date.now();
   localStorage.setItem('fv_lastSaved',String(lastSaved));
   const photoRefs=JSON.parse(localStorage.getItem('fv_photo_refs')||'{}');
@@ -5927,12 +6052,14 @@ async function drivePushVerified(){
     const createResp=await fetch('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{Authorization:'Bearer '+S.driveToken,'Content-Type':'application/json'},body:JSON.stringify({name:'fitness_data.json',parents:['appDataFolder']})});
     if(!createResp.ok)throw new Error(`HTTP ${createResp.status}`);
     const m=await createResp.json();
-    fid=m.id;S.driveFileId=fid;
+    fid=m.id;
   }
+  S.driveFileId=fid;
   const resp=await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fid}?uploadType=media&fields=id`,{method:'PATCH',headers:{Authorization:'Bearer '+S.driveToken,'Content-Type':'application/json'},body});
   if(!resp.ok)throw new Error(`HTTP ${resp.status}`);
   const result=await resp.json();
   if(!result?.id)throw new Error('Google Drive n\'a pas retourné d\'identifiant de fichier.');
+  _markClean(seq,lastSaved);
   return result;
 }
 function mapSyncError(msg){
@@ -5955,11 +6082,11 @@ async function syncAndVerify(){
     if(!S.driveToken)throw new Error('non connecté');
     const tokenOK=await ensureValidGoogleToken();
     if(!tokenOK){
+      if(navigator.onLine&&isGoogleTokenExpired())_driveSetLost();
       showSyncModal('error',{reason:'Session Google expirée. Appuyez sur "Réessayer" pour vous reconnecter.',showReconnect:true});
       return;
     }
     const uploadResult=await drivePushVerified();
-    localStorage.setItem('fv_drive_token_time',String(Date.now()));
     const stats={
       semaines:S.history.length,
       moisPhotos:S.photoMonths.length,
@@ -5970,6 +6097,7 @@ async function syncAndVerify(){
     showSyncModal('success',stats);
     processPendingPhotoUploads(); // profiter du token valide confirmé
   }catch(err){
+    _driveFailed(err);
     const reason=mapSyncError(err.message);
     const showReconnect=err.message&&(err.message.includes('HTTP 401')||err.message.includes('HTTP 403'));
     showSyncModal('error',{reason,showReconnect});
@@ -5982,6 +6110,7 @@ async function syncAndVerify(){
 (async()=>{
   await initDB();
   loadLocal();
+  _donneesPretes();
   initPlanReference();
   switchTab('today');
   attachDecimalFix();
