@@ -240,6 +240,8 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:.6;cursor:pointer}
 .mm-nm .dw-mini{padding:2px 2px 0}
 .dw-row.dd-drag{background:var(--pl-ink-3);transform:scale(1.02);box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #meal-del-toast,#day-del-toast{z-index:1700;max-width:398px;margin:0 auto}
+body>#day-new-toast{z-index:1700;max-width:398px;margin:0 auto}
+@media (max-width:339px){#day-new-toast.photo-drive .undo-toast-msg{font-size:13px}}
 #meal-del-toast,body:has(.day-sheet) #day-del-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
 body:has(#meal-del-toast) #meal-manage .day-sheet-in{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
 body:has(#day-del-toast) .day-sheet-in{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
@@ -796,6 +798,7 @@ body:has(#clip-bar):not(:has(.day-sheet)) #meal-del-toast,body:has(#clip-bar):no
 .photo-slot:has(img){border-color:transparent}
 .photo-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ps-lbl{position:relative;z-index:1;font-size:11px;font-weight:700;color:var(--pl-mute)}
+@media (max-width:339px){.ps-lbl.long{font-size:10px;letter-spacing:-.2px}}
 .ps-ico{position:relative;z-index:1;display:flex;margin:0;font-size:0;color:var(--pl-lime)}
 .ps-ico .pl-i{width:22px;height:22px;vertical-align:baseline}
 .photo-trash{position:absolute;top:4px;right:4px;z-index:10;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border:0;border-radius:50%;background:rgba(10,10,10,.72);color:var(--pl-bone);cursor:pointer}
@@ -913,6 +916,11 @@ select.st-num{display:block;width:172px;padding:0 36px 0 12px;font-weight:700;te
 #drive-banner .db-x .pl-i{width:20px;height:20px;vertical-align:baseline}
 #drive-banner small span{white-space:nowrap}
 @media (max-width:339px){#st-drive .st-activer{font-size:13px}#drive-banner.activer{gap:8px;padding-left:8px}#drive-banner.activer .ib{flex-basis:36px;width:36px;height:36px}}
+/* repère « Hors ligne » : discret, ne capte aucun toucher, s'efface devant ce qui est utile */
+#offline-pill{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 8px + 64px + 10px);z-index:940;display:flex;align-items:center;gap:6px;height:28px;padding:0 12px 0 10px;border:1px solid var(--pl-line);border-radius:99px;background:var(--pl-ink-2);color:var(--pl-mute);font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;transform:translateX(-50%);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s}
+#offline-pill.show{opacity:1;visibility:visible;transition-delay:.35s}   /* réapparaît après un court calme : pas de clignotement au défilement */
+#offline-pill .pl-i{width:14px;height:14px;vertical-align:baseline}
+#app:has(#clip-bar) #offline-pill{bottom:calc(env(safe-area-inset-bottom,0px) + 146px)}
 /* bandeau affiché (--dbh = sa hauteur) : tout ce qui est en bas remonte, rien n'est caché */
 #app:has(#clip-bar) #drive-banner{bottom:calc(env(safe-area-inset-bottom,0px) + 146px)}
 #app.drive-lost .tab-content{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 96px + var(--dbh,62px) + 10px)}
@@ -1121,6 +1129,7 @@ body:not(:has(.day-sheet)) #app.drive-lost:has(#tab-foods.active)~#day-del-toast
 <symbol id="pl-mensurations" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></symbol>
 <symbol id="pl-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
 <symbol id="pl-calendrier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+<symbol id="pl-hors-ligne" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.52"/><path d="M2 8.82a15 15 0 0 1 4.18-2.64"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/><path d="m2 2 20 20"/></symbol>
 <symbol id="pl-synchro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
 <symbol id="pl-exporter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
 <symbol id="pl-alerte" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
@@ -1148,6 +1157,7 @@ body:not(:has(.day-sheet)) #app.drive-lost:has(#tab-foods.active)~#day-del-toast
     <button class="nav-item" data-tab="history" aria-label="Historique"><span class="nav-icon"><svg class="pl-i" aria-hidden="true"><use href="#pl-nav-suivi"/></svg></span><span class="nav-lbl">Historique</span></button>
     <button class="nav-item" data-tab="settings" aria-label="Paramètres"><span class="nav-icon"><svg class="pl-i" aria-hidden="true"><use href="#pl-nav-reglages"/></svg></span><span class="nav-lbl">Paramètres</span></button>
   </nav>
+  <div id="offline-pill" role="status"><svg class="pl-i" aria-hidden="true"><use href="#pl-hors-ligne"/></svg>Hors ligne</div>
 </div>
 <button class="fab" id="fab-add" style="display:none" onclick="openAddFood()"><svg class="pl-i" aria-hidden="true"><use href="#pl-plus"/></svg></button>
 
@@ -2030,18 +2040,51 @@ async function getPhotoCacheSizeMB(){
     req.onerror=()=>res(0);
   });
 }
+// Télécharge une photo de Drive et la met en cache : {url}, ou {statut} si Drive refuse
+async function _telechargerPhoto(driveFileId){
+  const res=await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`,{headers:{Authorization:'Bearer '+S.driveToken}});
+  if(!res.ok)return{statut:res.status};
+  const blob=await res.blob();
+  await cachePhoto(driveFileId,blob,Date.now());
+  return{url:URL.createObjectURL(blob)};
+}
 async function loadPhoto(driveFileId){
   if(!driveFileId)return null;
   const cached=await getPhotoFromCache(driveFileId);
   if(cached)return cached;
   try{
     if(!S.driveToken)return null;
-    const res=await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`,{headers:{Authorization:'Bearer '+S.driveToken}});
-    if(!res.ok)return null;
-    const blob=await res.blob();
-    await cachePhoto(driveFileId,blob,Date.now());
-    return URL.createObjectURL(blob);
+    return(await _telechargerPhoto(driveFileId)).url||null;
   }catch{return null}
+}
+// Comme loadPhoto, mais dit POURQUOI la photo manque : {url} ou {etat}
+async function loadPhotoDetail(driveFileId){
+  const cached=await getPhotoFromCache(driveFileId);
+  if(cached)return{url:cached};
+  if(navigator.onLine===false)return{etat:'hors_ligne'};
+  if(!S.driveToken||isGoogleTokenExpired())return{etat:'non_connecte'};
+  try{
+    const r=await _telechargerPhoto(driveFileId);
+    if(r.url)return r;
+    return{etat:r.statut===401||r.statut===403?'non_connecte':r.statut===404?'introuvable':'erreur'};
+  }catch{return{etat:'erreur'};}
+}
+// Petit message de 4 s quand une photo de Drive ne peut pas encore s'afficher
+const MSG_PHOTO_DRIVE={
+  hors_ligne:'Photo sur Drive : elle s\'affichera quand tu seras en ligne.',
+  non_connecte:'Photo sur Drive : reconnecte-toi à Google Drive dans Paramètres.',
+  erreur:'Photo sur Drive : chargement impossible pour l\'instant. Réessaie plus tard.'};
+function _photoToast(etat){
+  const txt=MSG_PHOTO_DRIVE[etat];if(!txt)return;
+  _clipToast(txt,4000);
+  const t=document.getElementById('day-new-toast');t.classList.add('photo-drive');
+  if(document.getElementById('recette-detail-overlay').classList.contains('open'))
+    document.body.appendChild(t);                    // sinon il resterait derrière la fiche
+}
+// Photo absente du compte connecté : on ne l'oublie QUE si la personne le confirme. Rien n'est supprimé sur Drive.
+function _confirmerRetraitPhoto(retirer){
+  if(document.getElementById('modal-confirm').classList.contains('open'))return;   // une autre question attend déjà
+  showConfirm('Cette photo n\'est pas sur le compte Google connecté. Elle est peut-être sur un autre compte. La retirer d\'ici pour pouvoir en ajouter une autre ?',retirer,'Retirer');
 }
 
 // ─── PWA STANDALONE DETECTION ──────────────────────────────────────────────────
@@ -3672,12 +3715,12 @@ function pasteClip(mealId,b){
 }
 function clearClip(){_clip=null;_rafraichirAujourdhui();_clipBarRefresh();}
 // Message de 2 s, comme « Journée créée », mais qui peut tenir sur deux lignes
-function _clipToast(txt){
+function _clipToast(txt,duree=2000){
   document.getElementById('day-new-toast')?.remove();
   const t=document.createElement('div');t.className='undo-toast';t.id='day-new-toast';
   t.innerHTML=`<span class="undo-toast-msg" style="line-height:1.25;padding-right:10px">${_escV(txt)}</span>`;
   document.getElementById('app').appendChild(t);
-  setTimeout(()=>t.remove(),2000);
+  setTimeout(()=>t.remove(),duree);
 }
 function _clipBarRefresh(){
   let bar=document.getElementById('clip-bar');
@@ -4024,8 +4067,20 @@ async function openEditRecette(id,ctx){
   fillRecetteDetailUI();
   document.getElementById('recette-detail-overlay').classList.add('open');
   // Charger l'aperçu photo existant
-  if(r.photoId){const url=await loadPhoto(r.photoId);if(url)setRecettePhotoPreview(url);}
+  if(r.photoId){
+    document.getElementById('recette-photo-placeholder').innerHTML=ICO('photo')+' Photo sur Drive';
+    await _chargerPhotoRecette();
+  }
   else if(r.photoLocal){const d=await dbGet(`recette_photo_${r.id}`);if(d)setRecettePhotoPreview(d,isPendingUpload(`recette_photo_${r.id}`));}
+}
+// Charge la photo Drive de la fiche ouverte ; null si la fiche a été fermée ou changée entre-temps
+async function _chargerPhotoRecette(){
+  const edit=_recetteEdit,fileId=edit.photoId;
+  const r=await loadPhotoDetail(fileId);
+  if(_recetteEdit!==edit||edit.photoId!==fileId)return null;
+  if(r.url)setRecettePhotoPreview(r.url);
+  else if(r.etat==='introuvable')document.getElementById('recette-photo-placeholder').innerHTML=ICO('photo')+' Photo introuvable';
+  return r;
 }
 function closeRecetteDetail(){
   _recetteEdit=null;
@@ -4257,6 +4312,17 @@ function onRecIngKcal(inp){
 
 async function pickRecettePhoto(e){
   if(e.target.closest('#btn-delete-recette-photo'))return;
+  // Photo sur Drive pas encore affichée : jamais de choix de photo, on réessaie
+  if(_recetteEdit.photoId&&!document.querySelector('#recette-photo-zone img')){
+    const edit=_recetteEdit,r=await _chargerPhotoRecette();
+    if(r&&r.etat==='introuvable')_confirmerRetraitPhoto(()=>{
+      if(_recetteEdit!==edit)return;
+      edit.photoId=null;                              // gardé seulement si la fiche est ensuite enregistrée
+      document.getElementById('recette-photo-placeholder').innerHTML=ICO('photo')+' Ajouter une photo';
+    });
+    else if(r)_photoToast(r.etat);
+    return;
+  }
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*,image/heic,image/heif';
   inp.onchange=async()=>{
     const file=inp.files[0];if(!file)return;
@@ -4537,7 +4603,14 @@ function renderHistory(){
 }
 
 function slotEmptyHtml(pi){return`<span class="ps-ico">${ICO('plus')}</span><span class="ps-lbl">${['Face','Côté G','Côté D','Dos'][pi]}</span>`;}
+function slotAbsenteHtml(libelle){return`<span class="ps-ico">${ICO('photo')}</span><span class="ps-lbl${libelle.length>9?' long':''}">${libelle}</span>`;}
+// Une case qui a une photo sur Drive ne montre jamais « + » : on la remplacerait sans l'avoir vue
+function slotHtml(k,pi,refs){
+  const sur=!!refs[`${k}_${pi}`];
+  return`<div class="photo-slot" id="ps-${k}-${pi}"${sur?' data-absente="1"':''} onclick="photoSlotClick('${k}',${pi})">${sur?slotAbsenteHtml('Sur Drive'):slotEmptyHtml(pi)}</div>`;
+}
 function monthHtml(k,mName){
+  const refs=getPhotoRefs();
   return`<div class="month-outer" id="mo-${k}">
     <div class="month-card" id="mc-${k}">
       <div class="month-name" onclick="togMonth('${k}')">
@@ -4555,7 +4628,7 @@ function monthHtml(k,mName){
       </div>
       <div class="month-body" id="mb-${k}">
         <div class="photos-grid">
-          ${[0,1,2,3].map(pi=>`<div class="photo-slot" id="ps-${k}-${pi}" onclick="photoSlotClick('${k}',${pi})">${slotEmptyHtml(pi)}</div>`).join('')}
+          ${[0,1,2,3].map(pi=>slotHtml(k,pi,refs)).join('')}
         </div>
         <textarea class="month-notes" placeholder="Notes du mois…" id="mn-${k}" oninput="saveNote('${k}',this.value)"></textarea>
       </div>
@@ -5008,10 +5081,42 @@ function getPhotoRefs(){return JSON.parse(localStorage.getItem('fv_photo_refs')|
 function setPhotoRef(slotKey,driveFileId){const refs=getPhotoRefs();refs[slotKey]=driveFileId;localStorage.setItem('fv_photo_refs',JSON.stringify(refs))}
 function deletePhotoRef(slotKey){const refs=getPhotoRefs();delete refs[slotKey];localStorage.setItem('fv_photo_refs',JSON.stringify(refs))}
 
-function photoSlotClick(k,pi){
+async function photoSlotClick(k,pi){
   const sl=document.getElementById(`ps-${k}-${pi}`);
-  if(sl&&sl.querySelector('img')){openPhotoPreview(sl.querySelector('img').src);}
-  else{pickPhoto(k,pi);}
+  if(sl&&sl.querySelector('img')){openPhotoPreview(sl.querySelector('img').src);return;}
+  const fileId=getPhotoRefs()[`${k}_${pi}`];
+  if(!fileId){pickPhoto(k,pi);return;}
+  // photo sur Drive pas encore chargée : jamais de choix de photo, on réessaie
+  const r=await loadPhotoDetail(fileId);
+  _poserPhotoDrive(k,pi,fileId,r);refreshMonthHeader(k);
+  if(r.etat!=='introuvable'){_photoToast(r.etat);return;}
+  if(S.activeTab==='history'&&getPhotoRefs()[`${k}_${pi}`]===fileId)_confirmerRetraitPhoto(()=>_retirerPhotoIntrouvable(k,pi,fileId));
+}
+// Retrait confirmé d'une photo introuvable : la référence s'en va, le fichier sur Drive n'est pas touché
+async function _retirerPhotoIntrouvable(k,pi,fileId){
+  const slotKey=`${k}_${pi}`,localId=`photo_${k}_${pi}`;
+  if(getPhotoRefs()[slotKey]!==fileId)return;
+  deletePhotoRef(slotKey);
+  // La copie que CE téléphone gardait de la photo est mise de côté (pas effacée), sinon elle reviendrait dans la case.
+  // Une photo encore « en attente d'envoi » reste à sa place.
+  const copie=await dbGet(localId),attente=isPendingUpload(localId);
+  if(copie&&!attente){await dbPut(localId+'_retiree',copie);await dbDelete(localId);}
+  saveLocal();
+  const sl=document.getElementById(`ps-${k}-${pi}`);
+  if(sl){
+    delete sl.dataset.absente;
+    sl.innerHTML=copie&&attente?`<img src="${copie}" alt=""><button class="photo-trash" aria-label="Supprimer la photo" onclick="event.stopPropagation();removePhoto('${k}',${pi})">${ICO('supprimer')}</button>${pendingBadgeHtml(localId)}`:slotEmptyHtml(pi);
+  }
+  refreshMonthHeader(k);
+}
+// Résultat d'un chargement sur une case : l'image, ou « Introuvable ». Rien n'est jamais effacé ici.
+function _poserPhotoDrive(k,pi,fileId,r){
+  const sl=document.getElementById(`ps-${k}-${pi}`);
+  if(!sl||getPhotoRefs()[`${k}_${pi}`]!==fileId)return;   // supprimée ou remplacée entre-temps
+  if(r.url){
+    delete sl.dataset.absente;
+    sl.innerHTML=`<img src="${r.url}" alt=""><button class="photo-trash" aria-label="Supprimer la photo" onclick="event.stopPropagation();removePhoto('${k}',${pi})">${ICO('supprimer')}</button>`;
+  }else if(r.etat==='introuvable')sl.innerHTML=slotAbsenteHtml('Introuvable');   // autres cas : la case reste telle quelle
 }
 function openPhotoPreview(src){
   const ov=document.createElement('div');
@@ -5047,6 +5152,8 @@ function refreshMonthHeader(k){
   if(cEl)cEl.textContent=count+'/4';
 }
 async function pickPhoto(k,pi){
+  // Filet : une photo existe sur Drive et n'est pas affichée → aucun choix de photo
+  if(getPhotoRefs()[`${k}_${pi}`]&&!document.querySelector(`#ps-${k}-${pi} img`))return;
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*,image/heic,image/heif';
   inp.onchange=async()=>{
     const file=inp.files[0];if(!file)return;
@@ -5111,8 +5218,7 @@ async function loadPhotos(){
     const localId=`photo_${m[1]}_${m[2]}`;
     const fileId=refs[slotKey];
     if(fileId){
-      const url=await loadPhoto(fileId);
-      if(url)sl.innerHTML=`<img src="${url}" alt=""><button class="photo-trash" aria-label="Supprimer la photo" onclick="event.stopPropagation();removePhoto('${m[1]}',${m[2]})">${ICO('supprimer')}</button>`;
+      _poserPhotoDrive(m[1],+m[2],fileId,await loadPhotoDetail(fileId));
       continue;
     }
     // Fallback : photo stockée localement (pas encore sur Drive, ou avant l'intégration Drive)
@@ -6216,6 +6322,10 @@ function mapSyncError(msg){
   return msg||'Erreur inconnue. Vérifiez votre connexion internet.';
 }
 async function syncAndVerify(){
+  if(!navigator.onLine){                              // rien n'est tenté ; pas de reconnexion proposée
+    showSyncModal('error',{reason:'Vous êtes hors ligne. Vos modifications partiront dès le retour du réseau.'});
+    return;
+  }
   showSyncModal('loading');
   // Sécurité absolue : ne jamais pousser des données vides/par défaut vers Drive
   // (écraserait une sauvegarde réelle, ex. après une réinstallation de l'app)
@@ -6263,6 +6373,35 @@ async function syncAndVerify(){
   _undoReset(); // état de départ : le bouton ↩︎ reste masqué tant que rien n'est modifié
   if(localStorage.getItem('driveConnected')!=='true')_reprendrePhotos(); // sinon après la synchro Drive
 })();
+
+// ─── REPÈRE « HORS LIGNE » ───────────────────────────────────────────────────
+// Secondaire : masqué pendant un message « Annuler » et dès qu'il passerait sur un bouton ou un champ.
+// Les feuilles plein écran le recouvrent d'elles-mêmes (il est en dessous).
+function _offlinePillLibre(p){
+  if(document.querySelector('.undo-toast'))return false;
+  const r=p.getBoundingClientRect();
+  for(const x of[r.left+1,r.left+r.width/4,r.left+r.width/2,r.right-r.width/4,r.right-1])
+    for(const y of[r.top+1,r.top+r.height/2,r.bottom-1])
+      if(document.elementFromPoint(x,y)?.closest('button,input,select,textarea,a,[role="button"],.photo-slot,.hist-week-chip'))return false;
+  return true;
+}
+let _offlineT=null;
+function offlinePillRefresh(){
+  const p=document.getElementById('offline-pill');
+  const horsLigne=navigator.onLine===false;
+  p.classList.toggle('show',horsLigne&&_offlinePillLibre(p));
+  // hors ligne seulement : on suit le défilement, les messages et les changements d'écran
+  if(horsLigne&&!_offlineT)_offlineT=setInterval(offlinePillRefresh,250);
+  if(!horsLigne&&_offlineT){clearInterval(_offlineT);_offlineT=null;}
+}
+window.addEventListener('online',offlinePillRefresh);
+window.addEventListener('offline',offlinePillRefresh);
+offlinePillRefresh();
+
+// ─── MODE HORS LIGNE : sw.js garde index.html sur le téléphone ───────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Hors ligne (SW) :',e.name));});
+}
 </script>
 </body>
 </html>
