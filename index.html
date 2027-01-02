@@ -892,6 +892,8 @@ select.st-num{display:block;width:172px;padding:0 36px 0 12px;font-weight:700;te
 @media (max-width:359px){.st-rtop{flex-wrap:wrap}.st-rn{flex:1 1 100%}.st-rk{flex:1 1 0}}
 /* témoin de synchro (carte Google Drive) */
 .st-sync{margin:-4px 0 12px;text-align:center;font-size:12px;font-weight:700;color:var(--pl-mute)}
+.st-sync+.st-sync{margin-top:-10px}
+.st-hint.st-c.st-aide{margin:-2px 0 2px}
 /* bandeau « Drive déconnecté » : permanent, au-dessus de la barre de navigation, tout entier est un bouton.
    z-index 950 dans #app : au-dessus du contenu des onglets, sous la barre du bas, les messages et la navigation ;
    les feuilles, sélecteurs et dialogues (hors de #app) le recouvrent. */
@@ -904,6 +906,13 @@ select.st-num{display:block;width:172px;padding:0 36px 0 12px;font-weight:700;te
 #drive-banner .tx{min-width:0}
 #drive-banner b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em;color:var(--pl-bone)}
 #drive-banner small{display:block;margin-top:1px;font-size:12px;font-weight:700;color:var(--pl-mute)}
+/* variante « Connexion automatique » : même bandeau, avec une croix « Plus tard » (zone tactile 44 px) */
+#drive-banner.activer{padding-right:6px}
+#drive-banner.activer .tx{flex:1}
+#drive-banner .db-x{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;margin:-2px 0;padding:0;border:0;border-radius:99px;background:transparent;color:var(--pl-mute);cursor:pointer}
+#drive-banner .db-x .pl-i{width:20px;height:20px;vertical-align:baseline}
+#drive-banner small span{white-space:nowrap}
+@media (max-width:339px){#st-drive .st-activer{font-size:13px}#drive-banner.activer{gap:8px;padding-left:8px}#drive-banner.activer .ib{flex-basis:36px;width:36px;height:36px}}
 /* bandeau affiché (--dbh = sa hauteur) : tout ce qui est en bas remonte, rien n'est caché */
 #app:has(#clip-bar) #drive-banner{bottom:calc(env(safe-area-inset-bottom,0px) + 146px)}
 #app.drive-lost .tab-content{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 96px + var(--dbh,62px) + 10px)}
@@ -1334,6 +1343,9 @@ function mealIco(e){const k=String(e||'').replace(/\uFE0F/g,'');return ICO(MEAL_
 // ─── CONFIG ──────────────────────────────────────────────────────────────────
 const GOOGLE_CLIENT_ID='217591056411-i75rj7g19c2njkfis1m54lquekcthap0.apps.googleusercontent.com';
 const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.appdata';
+// Connexion automatique : petit relais (Apps Script) qui garde le secret client et ne stocke rien
+const DRIVE_RELAY_URL='https://script.google.com/macros/s/AKfycbyVFIAIO4bqqvvt50TKwvQRCa6CM-JFzlOp62NanTKkdQ4q94PdZWhHrDdeA4etzBkB/exec';
+const DRIVE_AUTO=true;   // INTERRUPTEUR DE SECOURS : false = l'app se comporte exactement comme avant la connexion automatique
 // Valeurs par défaut — identiques à ce qui était hardcodé avant
 const DEFAULT_COEFS={'Prise de masse':2.2,'Maintien':2.0,'Sèche':2.4};
 const DEFAULT_LIP_COEF=0.9;
@@ -5557,6 +5569,33 @@ async function onClearCache(){
 }
 
 // ─── GOOGLE DRIVE ────────────────────────────────────────────────────────────
+// Client du relais. On n'écrit JAMAIS dans la console un code, un jeton ou la clé : seulement le nom de l'erreur.
+let _relayDownUntil=0;                                   // relais jugé en panne jusqu'à cette heure (ms)
+const _relayUsable=()=>DRIVE_AUTO&&!!DRIVE_RELAY_URL&&Date.now()>=_relayDownUntil;
+async function _relayCall(corps){
+  // → {kind:'ok',data} | {kind:'dead',err} (invalid_grant) | {kind:'unavailable',err}
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
+  try{
+    const r=await fetch(DRIVE_RELAY_URL,{method:'POST',body:JSON.stringify(corps),signal:ctl.signal});
+    const d=await r.json();
+    if(d&&d.access_token)return{kind:'ok',data:d};
+    if(d&&d.error==='invalid_grant')return{kind:'dead',err:d.error};
+    _relayDownUntil=Date.now()+120000;return{kind:'unavailable',err:(d&&d.error)||'reponse_vide'};
+  }catch(e){_relayDownUntil=Date.now()+120000;return{kind:'unavailable',err:e.name==='AbortError'?'delai':'reseau'};}
+  finally{clearTimeout(t);}
+}
+// fv_drive_refresh : la clé de longue durée. Ni dans l'export JSON, ni dans le fichier Drive, ni dans la console.
+const _driveKey=()=>DRIVE_AUTO?localStorage.getItem('fv_drive_refresh'):null;
+// Fenêtre Google « à code » en échec deux fois de suite : on revient à l'ancienne méthode pendant 24 h.
+// fv_code_fails et fv_code_off_until ne sont ni dans l'export JSON ni dans le fichier Drive.
+const _codeUsable=()=>_relayUsable()&&Date.now()>=+(localStorage.getItem('fv_code_off_until')||0);
+function _codeFail(){                                   // la fenêtre Google à code a échoué (pas l'annulation volontaire)
+  const n=(+localStorage.getItem('fv_code_fails')||0)+1;
+  localStorage.setItem('fv_code_fails',String(n));
+  if(n>=2){localStorage.setItem('fv_code_off_until',String(Date.now()+24*36e5));localStorage.setItem('fv_code_fails','0');return true;}
+  return false;                                         // true = flux à code suspendu 24 h
+}
+function _codeOk(){localStorage.removeItem('fv_code_fails');localStorage.removeItem('fv_code_off_until');}
 // Sans réseau au lancement, le script Google est redemandé au retour du réseau ou au premier plan.
 let _gsiLoading=false;
 function loadGsi(){
@@ -5564,7 +5603,7 @@ function loadGsi(){
   _gsiLoading=true;
   const s=document.createElement('script');
   s.src='https://accounts.google.com/gsi/client';
-  s.onload=()=>{gsiReady=true;_gsiLoading=false;checkDriveConnectionOnStart();};
+  s.onload=()=>{gsiReady=true;_gsiLoading=false;driveStatusRefresh();checkDriveConnectionOnStart();};
   s.onerror=()=>{_gsiLoading=false;s.remove();};   // pas de réseau : on réessaiera
   document.head.appendChild(s);
 }
@@ -5577,6 +5616,9 @@ let _syncSeq=0,_pushBusy=false,_pushAgain=false,_retryN=0,_retryT=null;
 let _driveIsLost=false;   // vrai après un renouvellement échoué ou un jeton refusé
 // Le script Google peut arriver avant la fin de la lecture des données : le jeton enregistré n'est alors pas encore en mémoire
 let _donneesPretes;const _donneesChargees=new Promise(r=>_donneesPretes=r);
+// Dès que les données sont lues : bandeau éventuel, et avec une clé la vérification n'attend pas le script Google
+_donneesChargees.then(()=>{driveStatusRefresh();if(_driveKey())checkDriveConnectionOnStart();});
+let _connexionJusqua=0;   // connexion au toucher en cours : pas de renouvellement en parallèle au retour au premier plan
 function _isDirty(){return localStorage.getItem('fv_drive_dirty')==='1';}
 function _markDirty(){try{localStorage.setItem('fv_drive_dirty','1');}catch(e){} _syncSeq++;_retryN=0;driveStatusRefresh();}
 // fv_drive_base : « id du fichier|lastSaved » de la dernière version que CE téléphone a envoyée à Drive ou reçue de lui
@@ -5616,30 +5658,49 @@ function _driveCardHtml(){
     <div class="st-drv off">Non connecté</div>
     <div class="st-stack"><button class="st-big" onclick="driveConnect()">${ICO('synchro')}Se connecter avec Google</button></div>
     <div class="st-hint st-c">Sync auto · Photos stockées localement (connectez Drive pour les sauvegarder)</div>`;
+  const cle=_driveKey();
+  const auto=DRIVE_AUTO?`
+    <div class="st-sync">Connexion automatique ${cle?'activée':'non activée'}</div>`:'';
+  const activer=DRIVE_AUTO&&!cle&&_codeUsable()&&gsiReady?`
+      <button class="st-ghost st-activer" onclick="driveConnect()">Activer la connexion automatique</button>
+      <div class="st-hint st-c st-aide">Évite de te reconnecter toutes les heures.</div>`:'';
   return`
     <div class="st-drv">${ICO('valider')}Connecté à Google Drive</div>
-    <div class="st-sync">${_isDirty()?'Modifications en attente d\'envoi':_fmtSync()}</div>
+    <div class="st-sync">${_isDirty()?'Modifications en attente d\'envoi':_fmtSync()}</div>${auto}
     <div class="st-stack">
-      <button class="st-big soft" id="btn-sync" onclick="syncAndVerify()">${ICO('synchro')}Synchroniser maintenant</button>
+      <button class="st-big soft" id="btn-sync" onclick="syncAndVerify()">${ICO('synchro')}Synchroniser maintenant</button>${activer}
       <button class="st-ghost" onclick="driveDisco()">Déconnexion</button>
     </div>
     <div class="st-hint st-c">Sync auto · Photos envoyées sur Drive</div>`;
 }
+// Bandeau d'activation : connecté et en état de marche, sans clé, hors période « Plus tard »
+function _driveCanActivate(){
+  return DRIVE_AUTO&&localStorage.getItem('driveConnected')==='true'&&!_driveIsLost&&!_driveKey()&&_codeUsable()&&gsiReady&&navigator.onLine
+    &&!!S.driveToken&&(_startDone||!isGoogleTokenExpired())&&Date.now()>=+(localStorage.getItem('fv_auto_snooze')||0);
+}
+function _driveSnooze(e){e.stopPropagation();localStorage.setItem('fv_auto_snooze',String(Date.now()+7*864e5));driveStatusRefresh();}
 // Mise à jour SUR PLACE (jamais renderSettings ici : une saisie en cours dans les Paramètres serait effacée)
 function driveStatusRefresh(){
   const app=document.getElementById('app');
-  const show=_driveIsLost&&navigator.onLine&&localStorage.getItem('driveConnected')==='true';
+  // une seule bannière : « Drive déconnecté » passe avant « Connexion automatique »
+  const perdu=_driveIsLost&&navigator.onLine&&localStorage.getItem('driveConnected')==='true';
+  const activer=!perdu&&_driveCanActivate();
+  const show=perdu||activer;
   let b=document.getElementById('drive-banner');
   if(show){
     if(!b){
       b=document.createElement('div');b.id='drive-banner';
       b.setAttribute('role','button');b.tabIndex=0;
       b.onclick=()=>driveConnect();             // le toucher autorise Google à ouvrir sa fenêtre sur iPhone
-      b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();driveConnect();}};
+      b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();driveConnect();}};
       app.appendChild(b);
     }
-    const sous=_isDirty()?'Modifications en attente · touche pour reconnecter':'Touche pour reconnecter';
-    if(b.dataset.sous!==sous){b.dataset.sous=sous;b.innerHTML=`<span class="ib">${ICO('alerte')}</span><span class="tx"><b>Drive déconnecté</b><small>${sous}</small></span>`;}
+    const sous=perdu?(_isDirty()?'Modifications en attente · touche pour reconnecter':'Touche pour reconnecter'):'Touche pour l\'activer · une seule fois';
+    if(b.dataset.sous!==sous){
+      b.dataset.sous=sous;b.classList.toggle('activer',activer);
+      b.innerHTML=`<span class="ib">${ICO(perdu?'alerte':'synchro')}</span><span class="tx"><b>${perdu?'Drive déconnecté':'Connexion automatique'}</b><small>${activer?sous.replace('une seule fois','<span>une seule fois</span>'):sous}</small></span>`
+        +(activer?`<button class="db-x" aria-label="Plus tard" onclick="_driveSnooze(event)">${ICO('fermer')}</button>`:'');
+    }
     document.documentElement.style.setProperty('--dbh',b.offsetHeight+'px');
   }else b?.remove();
   app.classList.toggle('drive-lost',show);
@@ -5649,6 +5710,7 @@ function driveStatusRefresh(){
 window.addEventListener('resize',driveStatusRefresh);
 
 function driveConnect(){
+  if(DRIVE_AUTO&&gsiReady&&_codeUsable())return _driveConnectCode();
   if(!gsiReady){loadGsi();plAlert('Google n\'est pas joignable pour l\'instant (pas de réseau ?). Réessaie dans un instant.');return;}
   const rate=()=>plAlert('Connexion à Google annulée ou bloquée. Réessaie.');
   google.accounts.oauth2.initTokenClient({
@@ -5665,7 +5727,49 @@ function driveConnect(){
     error_callback:rate                         // fenêtre Google fermée ou bloquée
   }).requestAccessToken();
 }
-function driveDisco(){S.driveToken=null;S.driveFileId=null;localStorage.removeItem('fv_drive_token');localStorage.removeItem('fv_drive_token_time');localStorage.removeItem('driveConnected');localStorage.removeItem('fv_drive_base');_driveIsLost=false;driveStatusRefresh();if(S.activeTab==='settings')renderSettings();}
+// Connexion au toucher par « code » : le relais l'échange contre un jeton d'1 h et une clé de longue durée
+function _driveConnectCode(){
+  let t0=0;                                              // heure d'ouverture de la fenêtre
+  const echec=e=>{
+    _connexionJusqua=0;
+    const voulu=!!e&&e.type==='popup_closed'&&Date.now()-t0>3000;   // refermée par la personne : non comptée
+    if(!voulu&&_codeFail()){driveStatusRefresh();plAlert('La connexion automatique ne marche pas sur ce téléphone. Touche de nouveau pour te connecter normalement.');}
+    else plAlert('Connexion à Google annulée ou bloquée. Réessaie.');
+  };
+  _connexionJusqua=Date.now()+120000;
+  const client=google.accounts.oauth2.initCodeClient({
+    client_id:GOOGLE_CLIENT_ID,scope:DRIVE_SCOPE,ux_mode:'popup',
+    callback:async r=>{
+      if(r.error||!r.code){echec();return;}
+      _connexionJusqua=Date.now()+15000;                 // le temps que le relais réponde
+      const res=await _relayCall({action:'exchange',code:r.code});
+      _connexionJusqua=0;
+      if(res.kind==='ok')_codeOk();                      // la fenêtre marche sur ce téléphone
+      if(res.kind==='ok'&&String(res.data.scope||'').includes('drive.appdata')){
+        _driveGotToken(res.data.access_token);
+        if(res.data.refresh_token){localStorage.setItem('fv_drive_refresh',res.data.refresh_token);localStorage.removeItem('fv_auto_snooze');}
+        else if(!_driveKey()){                           // une clé déjà là reste valable : rien à signaler
+          localStorage.setItem('fv_auto_snooze',String(Date.now()+7*864e5));
+          plAlert('Google n\'a pas activé la connexion automatique. Pour la réactiver : retire l\'accès à « Fitness Vincent » sur myaccount.google.com/permissions, puis touche « Activer » dans Paramètres.');
+        }
+        driveStatusRefresh();
+        await driveLoad();
+        processPendingPhotoUploads();
+        driveStatusRefresh();
+        if(S.activeTab==='settings')renderSettings();
+      }else if(res.kind==='ok'){plAlert('Autorisation incomplète : coche l\'accès au dossier de l\'application, puis réessaie.');}
+      else if(res.kind==='dead'){plAlert('Google a refusé ce code de connexion. Réessaie.');}
+      else{console.warn('Relais :',res.kind,res.err);plAlert('Connexion à Google réussie, mais le relais ne répond pas. Touche encore une fois pour te connecter normalement.');}
+    },
+    error_callback:echec
+  });
+  t0=Date.now();
+  client.requestCode();
+}
+function driveDisco(){
+  if(localStorage.getItem('fv_drive_refresh')&&S.driveToken){try{google.accounts.oauth2.revoke(S.driveToken);}catch(e){console.warn('Drive revoke :',e.name);}}  // retire l'autorisation chez Google, sans attendre
+  localStorage.removeItem('fv_drive_refresh');localStorage.removeItem('fv_auto_snooze');
+  S.driveToken=null;S.driveFileId=null;localStorage.removeItem('fv_drive_token');localStorage.removeItem('fv_drive_token_time');localStorage.removeItem('driveConnected');localStorage.removeItem('fv_drive_base');_driveIsLost=false;driveStatusRefresh();if(S.activeTab==='settings')renderSettings();}
 
 // ─── RENOUVELLEMENT SILENCIEUX DU TOKEN (expire au bout d'1h) ─────────────────
 function isGoogleTokenExpired(){
@@ -5674,9 +5778,36 @@ function isGoogleTokenExpired(){
   const elapsed=(Date.now()-loginTime)/1000;
   return elapsed>3400; // renouveler 200s avant l'expiration réelle (3600s)
 }
-// Primitive bas niveau : tente un renouvellement sans popup (prompt:''), avec
-// un timeout de sécurité (hors réseau / Google ne répond pas).
+// Tout jeton obtenu par le relais : mêmes écritures qu'après la fenêtre Google
+function _driveGotToken(jeton){
+  S.driveToken=jeton;
+  localStorage.setItem('fv_drive_token',jeton);
+  localStorage.setItem('fv_drive_token_time',String(Date.now()));
+  localStorage.setItem('driveConnected','true');
+  _driveIsLost=false;
+}
+let _renewP=null;
 function silentTokenRefresh(){
+  if(!DRIVE_AUTO)return _gisSilentRefresh();              // interrupteur coupé : ancien comportement exact
+  if(_renewP)return _renewP;                              // jamais deux renouvellements en parallèle (1 seul appel au relais)
+  _renewP=(async()=>{
+    try{
+      const cle=_driveKey();
+      if(cle&&navigator.onLine&&_relayUsable()){          // simple fetch : n'a pas besoin du script Google
+        const r=await _relayCall({action:'refresh',refresh_token:cle});
+        if(localStorage.getItem('fv_drive_refresh')!==cle)return false;  // « Déconnexion » ou nouvelle clé pendant l'appel
+        if(r.kind==='ok'){_driveGotToken(r.data.access_token);driveStatusRefresh();return true;}
+        if(r.kind==='dead'){localStorage.removeItem('fv_drive_refresh');driveStatusRefresh();return false;}  // clé révoquée
+        console.warn('Relais :',r.kind,r.err);            // en panne : ancienne méthode
+      }
+      return await _gisSilentRefresh();
+    }finally{_renewP=null;}
+  })();
+  return _renewP;
+}
+// Ancienne méthode : renouvellement sans popup (prompt:'') par Google, avec
+// un timeout de sécurité (hors réseau / Google ne répond pas).
+function _gisSilentRefresh(){
   return new Promise(resolve=>{
     if(!gsiReady){resolve(false);return;}
     let done=false;
@@ -5710,41 +5841,55 @@ async function _driveRenew(){
   if(S.driveToken&&!isGoogleTokenExpired())return true;   // jeton de moins de 3400 s : on le garde
   const avant=localStorage.getItem('fv_drive_token_time');
   if(await silentTokenRefresh())return true;
+  // relais en panne avant l'arrivée du script Google : l'ancienne méthode n'a pas pu être essayée, son chargement relancera la vérification
+  if(!gsiReady&&_driveKey())return false;
   // pas une perte si on est hors ligne, ou si un jeton a été obtenu entre-temps par un autre chemin
   if(navigator.onLine&&localStorage.getItem('fv_drive_token_time')===avant)_driveSetLost();
   return false;
 }
-async function checkDriveConnectionOnStart(){
-  if(localStorage.getItem('driveConnected')!=='true')return;
-  try{
-    if(await _driveRenew()){
-      // Toujours tirer/comparer avec Drive au lancement (surtout après une mise à
-      // jour de l'app ou une réinstallation où le local peut être vide/par défaut).
-      // driveLoad renvoie aussi ce qui était « à envoyer » quand le local est plus récent.
-      await driveLoad();
-      processPendingPhotoUploads();
-    }
-  }catch(e){console.warn('Drive start:',e);_driveSetLost();}
+let _startDone=false,_startRun=null;   // une seule vérification réussie par chargement de page
+function checkDriveConnectionOnStart(){
+  if(_startDone)return Promise.resolve();
+  if(!_startRun)_startRun=(async()=>{
+    if(localStorage.getItem('driveConnected')!=='true')return;
+    try{
+      if(await _driveRenew()){
+        _startDone=true;driveStatusRefresh();
+        // Toujours tirer/comparer avec Drive au lancement (surtout après une mise à
+        // jour de l'app ou une réinstallation où le local peut être vide/par défaut).
+        // driveLoad renvoie aussi ce qui était « à envoyer » quand le local est plus récent.
+        await driveLoad();
+        processPendingPhotoUploads();
+      }
+    }catch(e){console.warn('Drive start:',e);_driveSetLost();}
+  })().finally(()=>{_startRun=null;});
+  return _startRun;
 }
 // Re-synchronise depuis Drive quand l'app reprend le premier plan (switch Safari ↔ raccourci).
 // Limitée à une fois toutes les 30 secondes pour ne pas surcharger l'API.
 let _lastVisibilityLoad=0;
 document.addEventListener('visibilitychange',async()=>{
   if(document.visibilityState!=='visible')return;
-  if(!gsiReady){if(navigator.onLine)loadGsi();return;}
+  if(!gsiReady){if(navigator.onLine)loadGsi();if(!_driveKey())return;}   // avec la clé, pas besoin du script Google
+  if(Date.now()<_connexionJusqua)return;               // la fenêtre Google d'une connexion au toucher vient de se fermer
   if(localStorage.getItem('driveConnected')!=='true')return;
   const valide=!!S.driveToken&&!isGoogleTokenExpired();
   if(!valide&&!navigator.onLine)return;
   const now=Date.now();
   if(now-_lastVisibilityLoad<30000){if(valide&&_isDirty())drivePush();return;}
   _lastVisibilityLoad=now;
+  if(_driveKey()&&!_startDone)return checkDriveConnectionOnStart();
   if(valide)await driveLoad();
   else if(await _driveRenew()){await driveLoad();processPendingPhotoUploads();}
 });
 window.addEventListener('online',async()=>{
-  if(!gsiReady){loadGsi();return;}               // le script relancera toute la vérification
+  _relayDownUntil=0;
+  const cle=_driveKey();
+  if(!gsiReady){loadGsi();if(!cle)return;}       // sans clé : le script relancera toute la vérification
   if(localStorage.getItem('driveConnected')!=='true')return;
+  if(cle&&!_startDone)return checkDriveConnectionOnStart();
   if(await _driveRenew()){
+    driveStatusRefresh();                        // le bandeau d'activation revient avec le réseau
     await driveLoad();
     processPendingPhotoUploads();
   }
