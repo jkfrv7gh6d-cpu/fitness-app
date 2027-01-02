@@ -23,7 +23,7 @@
 <body>
 <main>
   <h1>Règles de confidentialité</h1>
-  <p class="maj">Pulse (« Fitness Vincent ») · dernière mise à jour : 1er janvier 2027</p>
+  <p class="maj">Pulse (« Fitness Vincent ») · dernière mise à jour : 2 janvier 2027</p>
 
   <p>Pulse est une application personnelle de suivi de la nutrition et de la musculation, créée et éditée par Vincent. Cette page explique quelles données elle utilise, où elles sont stockées et comment les supprimer.</p>
 
@@ -40,9 +40,14 @@
   <p>L'application demande un seul accès : <code>drive.appdata</code>, c'est-à-dire « afficher, créer et supprimer ses propres données de configuration dans Google Drive ». Elle n'a accès ni à tes autres fichiers Drive, ni à tes e-mails, ni à tes contacts, ni à ton agenda.</p>
   <p>L'utilisation par Pulse des informations reçues des API Google respecte la <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, y compris les exigences d'utilisation limitée.</p>
 
+  <h2>Connexion automatique à Google Drive</h2>
+  <p>Pour éviter de te reconnecter toutes les heures, l'application peut activer une «&nbsp;connexion automatique&nbsp;» : Google remet alors à l'application une autorisation de longue durée. Elle est conservée uniquement dans la mémoire de ton téléphone, pour cette application. Elle ne donne accès qu'au dossier caché de l'application sur ton Google Drive, jamais au reste de ton Drive.</p>
+  <p>Pour obtenir et renouveler cette autorisation, l'application passe par un petit service relais (un script Google Apps Script appartenant au développeur). Ce service garde le secret technique de l'application Google, reçoit le code de connexion ou l'autorisation de longue durée, les transmet à Google et renvoie la réponse à ton téléphone. Il ne stocke rien, n'enregistre rien et ne voit jamais le contenu de tes données (l'application communique directement avec Google Drive). Google conserve seulement, comme pour tout script, un historique technique d'exécution (date, durée) sans aucun contenu : ni code, ni jeton, ni donnée.</p>
+  <p>Tu peux arrêter à tout moment : bouton «&nbsp;Déconnexion&nbsp;» dans Paramètres › Google Drive (supprime l'autorisation du téléphone et la retire chez Google), ou retire l'accès dans ton compte Google (<a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>).</p>
+
   <h2>Ce que nous ne faisons pas</h2>
   <ul>
-    <li>Tes données ne sont pas envoyées au développeur et ne sont partagées avec personne.</li>
+    <li>Le contenu de tes données (aliments, journées, historique, notes, photos) n'est jamais envoyé au développeur et n'est partagé avec personne.</li>
     <li>Aucune publicité, aucun outil de suivi ou d'analyse, aucune vente de données.</li>
   </ul>
   <p>L'application est hébergée par GitHub Pages. Comme pour tout site web, l'hébergeur peut enregistrer des informations techniques de connexion (par exemple l'adresse IP), indépendamment de l'application.</p>
